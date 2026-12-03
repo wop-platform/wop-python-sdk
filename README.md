@@ -68,6 +68,25 @@ SDK 在签名前写入 `x-wop-sub-mch-id`，并自动纳入 `x-wop-sign` 的 sig
 与旧版逐字节一致（AC-20）。`extra_headers` 携带该头等价于参数；双来源同传构造即拒。
 该头仅在网关子商户灰度放行且应用为 ISV 应用（`app_type=20`）时生效。
 
+## 灰度发布：访问模式与 API 版本
+
+按请求显式选择访问模式 / API 版本时，传 `access_mode` 与 `api_version`：
+
+```python
+# 预览指定版本（preview 必须同时提供正整数 api_version）：
+draft = client.build_request("POST", "/gateway/order/create", body,
+                             access_mode="preview", api_version=2)
+# 一站式调用：
+result = client.execute("POST", "/gateway/order/create", body,
+                        access_mode="preview", api_version=2)
+```
+
+SDK 在签名前写入 `x-wop-access-mode` / `x-wop-api-version`，并自动纳入 `x-wop-sign`
+的 signedHeaders；两者均未设置时头不发送，请求头集合与签名与旧版逐字节一致。
+`access_mode` 仅接受 `public` / `preview`（trim 后大小写敏感）；`api_version` 须为
+正整数（int 或十进制数字字符串）；`preview` 缺少 `api_version`、非法模式或非法版本
+均抛 `ConfigurationError`。`extra_headers` 携带同名头等价于参数，双来源同传构造即拒。
+
 ## 密钥准备
 
 密钥入参为字符串（PEM 或 Base64 单行），SDK 内部解析（D12 分发契约）：

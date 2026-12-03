@@ -1750,10 +1750,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
+                    "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002\naccess_mode / api_version \u4e3a\u7070\u5ea6\u53d1\u5e03\u8bbf\u95ee\u63a7\u5236\u5934\uff08x-wop-access-mode /\nx-wop-api-version\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u5747\u672a\u8bbe\u7f6e\u65f6\u5934\u7f3a\u5e2d\n\uff08\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff09\u3002access_mode \u4ec5\u63a5\u53d7 public/preview\uff08trim \u540e\u5927\u5c0f\u5199\u654f\u611f\uff09\uff0c\napi_version \u987b\u4e3a\u6b63\u6574\u6570\uff08int \u6216\u5341\u8fdb\u5236\u6570\u5b57\u5b57\u7b26\u4e32\uff09\uff1bpreview \u5fc5\u987b\u540c\u65f6\u63d0\u4f9b\napi_version\uff0c\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u540c\u540d\u5934\u7b49\u4ef7\u4e8e\u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
                   }
                 ],
-                "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
+                "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002\naccess_mode / api_version \u4e3a\u7070\u5ea6\u53d1\u5e03\u8bbf\u95ee\u63a7\u5236\u5934\uff08x-wop-access-mode /\nx-wop-api-version\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u5747\u672a\u8bbe\u7f6e\u65f6\u5934\u7f3a\u5e2d\n\uff08\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff09\u3002access_mode \u4ec5\u63a5\u53d7 public/preview\uff08trim \u540e\u5927\u5c0f\u5199\u654f\u611f\uff09\uff0c\napi_version \u987b\u4e3a\u6b63\u6574\u6570\uff08int \u6216\u5341\u8fdb\u5236\u6570\u5b57\u5b57\u7b26\u4e32\uff09\uff1bpreview \u5fc5\u987b\u540c\u65f6\u63d0\u4f9b\napi_version\uff0c\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u540c\u540d\u5934\u7b49\u4ef7\u4e8e\u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -1948,6 +1948,61 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "str"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "access_mode"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprSubscript",
+                      "left": {
+                        "cls": "ExprName",
+                        "member": "build_request",
+                        "name": "Union"
+                      },
+                      "slice": {
+                        "cls": "ExprTuple",
+                        "elements": [
+                          {
+                            "cls": "ExprName",
+                            "member": "build_request",
+                            "name": "int"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": "build_request",
+                            "name": "str"
+                          }
+                        ],
+                        "implicit": true
+                      }
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_version"
                 }
               ],
               "path": "wop_sdk.client.WopClient.build_request",
@@ -2014,10 +2069,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002"
+                    "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\naccess_mode / api_version \u8bed\u4e49\u540c build_request\uff08\u7070\u5ea6\u53d1\u5e03\u8bbf\u95ee\u63a7\u5236\u5934\uff0c\n\u7b7e\u540d\u524d\u5199\u5165\u5e76\u81ea\u52a8\u5165\u7b7e\uff09\u3002"
                   }
                 ],
-                "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002"
+                "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\naccess_mode / api_version \u8bed\u4e49\u540c build_request\uff08\u7070\u5ea6\u53d1\u5e03\u8bbf\u95ee\u63a7\u5236\u5934\uff0c\n\u7b7e\u540d\u524d\u5199\u5165\u5e76\u81ea\u52a8\u5165\u7b7e\uff09\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -2143,6 +2198,61 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "str"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "access_mode"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprSubscript",
+                      "left": {
+                        "cls": "ExprName",
+                        "member": "execute",
+                        "name": "Union"
+                      },
+                      "slice": {
+                        "cls": "ExprTuple",
+                        "elements": [
+                          {
+                            "cls": "ExprName",
+                            "member": "execute",
+                            "name": "int"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": "execute",
+                            "name": "str"
+                          }
+                        ],
+                        "implicit": true
+                      }
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_version"
                 }
               ],
               "path": "wop_sdk.client.WopClient.execute",
@@ -3155,6 +3265,141 @@
             "cls": "ExprLambda",
             "parameters": []
           }
+        },
+        "resolve_access_mode": {
+          "analysis": "static",
+          "decorators": [],
+          "docstring": {
+            "parsed": [
+              {
+                "kind": "text",
+                "value": "\u8bbf\u95ee\u6a21\u5f0f\u5934 x-wop-access-mode \u6821\u9a8c\uff08\u6784\u9020\u5373\u62d2\uff0cconfiguration \u7c7b\uff09\u3002\n\n1. \u975e str\uff08\u6570\u503c/\u5e03\u5c14\u7b49\uff09\u76f4\u63a5\u62d2\u2014\u2014\u4e0d\u5f97\u88ab str() \u5f52\u4e00\u540e\u9759\u9ed8\u5165\u7b7e\uff1b\n2. trim\uff08G2 TrimAll \u540c\u96c6\uff09\u540e\u4e3a\u7a7a \u2192 \u89c6\u4e3a\u672a\u8bbe\u7f6e\uff08\u8fd4\u56de None\uff0c\u5934\u7f3a\u5e2d\uff09\uff1b\n3. trim \u540e\u4ec5\u63a5\u53d7 public / preview\uff08\u5927\u5c0f\u5199\u654f\u611f\uff0c\u4e0e\u7f51\u5173\u5951\u7ea6\u503c\u4e00\u81f4\uff09\u3002\n\u8fd4\u56de trim \u540e\u4e0a\u884c\u503c\uff1bNone = \u672a\u8bbe\u7f6e\u3002"
+              }
+            ],
+            "value": "\u8bbf\u95ee\u6a21\u5f0f\u5934 x-wop-access-mode \u6821\u9a8c\uff08\u6784\u9020\u5373\u62d2\uff0cconfiguration \u7c7b\uff09\u3002\n\n1. \u975e str\uff08\u6570\u503c/\u5e03\u5c14\u7b49\uff09\u76f4\u63a5\u62d2\u2014\u2014\u4e0d\u5f97\u88ab str() \u5f52\u4e00\u540e\u9759\u9ed8\u5165\u7b7e\uff1b\n2. trim\uff08G2 TrimAll \u540c\u96c6\uff09\u540e\u4e3a\u7a7a \u2192 \u89c6\u4e3a\u672a\u8bbe\u7f6e\uff08\u8fd4\u56de None\uff0c\u5934\u7f3a\u5e2d\uff09\uff1b\n3. trim \u540e\u4ec5\u63a5\u53d7 public / preview\uff08\u5927\u5c0f\u5199\u654f\u611f\uff0c\u4e0e\u7f51\u5173\u5951\u7ea6\u503c\u4e00\u81f4\uff09\u3002\n\u8fd4\u56de trim \u540e\u4e0a\u884c\u503c\uff1bNone = \u672a\u8bbe\u7f6e\u3002"
+          },
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": false,
+          "is_private": false,
+          "is_public": true,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "function",
+          "name": "resolve_access_mode",
+          "parameters": [
+            {
+              "annotation": {
+                "cls": "ExprSubscript",
+                "left": {
+                  "cls": "ExprName",
+                  "member": "resolve_access_mode",
+                  "name": "Optional"
+                },
+                "slice": {
+                  "cls": "ExprName",
+                  "member": "resolve_access_mode",
+                  "name": "str"
+                }
+              },
+              "default": null,
+              "kind": "positional or keyword",
+              "name": "raw"
+            }
+          ],
+          "path": "wop_sdk.client.resolve_access_mode",
+          "returns": {
+            "cls": "ExprSubscript",
+            "left": {
+              "cls": "ExprName",
+              "member": "resolve_access_mode",
+              "name": "Optional"
+            },
+            "slice": {
+              "cls": "ExprName",
+              "member": "resolve_access_mode",
+              "name": "str"
+            }
+          },
+          "runtime": true
+        },
+        "resolve_api_version": {
+          "analysis": "static",
+          "decorators": [],
+          "docstring": {
+            "parsed": [
+              {
+                "kind": "text",
+                "value": "API \u7248\u672c\u5934 x-wop-api-version \u6821\u9a8c\uff08\u6784\u9020\u5373\u62d2\uff0cconfiguration \u7c7b\uff09\u3002\n\n\u63a5\u53d7 int \u6216\u5341\u8fdb\u5236\u6570\u5b57\u5b57\u7b26\u4e32\uff08extra_headers \u5934\u503c\u6052\u4e3a\u5b57\u7b26\u4e32\uff09\uff1bbool/\u6d6e\u70b9/\n\u975e\u5341\u8fdb\u5236\u5b57\u7b26\u4e32/<=0 \u5747\u62d2\u3002trim \u540e\u4e3a\u7a7a \u2192 \u89c6\u4e3a\u672a\u8bbe\u7f6e\uff08\u8fd4\u56de None\uff09\u3002\n\u8fd4\u56de\u89c4\u8303\u5341\u8fdb\u5236\u5b57\u7b26\u4e32\uff08\"002\" \u2192 \"2\"\uff09\uff1bNone = \u672a\u8bbe\u7f6e\u3002"
+              }
+            ],
+            "value": "API \u7248\u672c\u5934 x-wop-api-version \u6821\u9a8c\uff08\u6784\u9020\u5373\u62d2\uff0cconfiguration \u7c7b\uff09\u3002\n\n\u63a5\u53d7 int \u6216\u5341\u8fdb\u5236\u6570\u5b57\u5b57\u7b26\u4e32\uff08extra_headers \u5934\u503c\u6052\u4e3a\u5b57\u7b26\u4e32\uff09\uff1bbool/\u6d6e\u70b9/\n\u975e\u5341\u8fdb\u5236\u5b57\u7b26\u4e32/<=0 \u5747\u62d2\u3002trim \u540e\u4e3a\u7a7a \u2192 \u89c6\u4e3a\u672a\u8bbe\u7f6e\uff08\u8fd4\u56de None\uff09\u3002\n\u8fd4\u56de\u89c4\u8303\u5341\u8fdb\u5236\u5b57\u7b26\u4e32\uff08\"002\" \u2192 \"2\"\uff09\uff1bNone = \u672a\u8bbe\u7f6e\u3002"
+          },
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": false,
+          "is_private": false,
+          "is_public": true,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "function",
+          "name": "resolve_api_version",
+          "parameters": [
+            {
+              "annotation": {
+                "cls": "ExprSubscript",
+                "left": {
+                  "cls": "ExprName",
+                  "member": "resolve_api_version",
+                  "name": "Optional"
+                },
+                "slice": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": "resolve_api_version",
+                    "name": "Union"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": "resolve_api_version",
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": "resolve_api_version",
+                        "name": "str"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                }
+              },
+              "default": null,
+              "kind": "positional or keyword",
+              "name": "raw"
+            }
+          ],
+          "path": "wop_sdk.client.resolve_api_version",
+          "returns": {
+            "cls": "ExprSubscript",
+            "left": {
+              "cls": "ExprName",
+              "member": "resolve_api_version",
+              "name": "Optional"
+            },
+            "slice": {
+              "cls": "ExprName",
+              "member": "resolve_api_version",
+              "name": "str"
+            }
+          },
+          "runtime": true
         },
         "resolve_request_id": {
           "analysis": "static",

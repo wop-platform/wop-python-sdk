@@ -52,6 +52,10 @@ _LEVELS = ("L0", "L2")
 _DEK_PREFIX = "L2;dek="
 _HEADER_REQUEST_ID = "x-wop-request-id"
 _HEADER_SUB_MCH_ID = "x-wop-sub-mch-id"
+_HEADER_ACCESS_MODE = "x-wop-access-mode"
+_HEADER_API_VERSION = "x-wop-api-version"
+
+_ACCESS_MODES = ("public", "preview")
 
 # 附录 I/I3 日志义务：出向构造点 INFO 打印最终透传头值（非敏感，豁免脱敏）
 _OUT_LOG = logging.getLogger("wop_sdk.outbound")
@@ -114,6 +118,65 @@ def resolve_sub_mch_id(raw: Optional[str]) -> Optional[str]:
     if len(trimmed) > 128:
         raise ConfigurationError(f"subMchId 长度不能超过 128（实际 {len(trimmed)}）")
     return trimmed
+
+
+def resolve_access_mode(raw: Optional[str]) -> Optional[str]:
+    """访问模式头 x-wop-access-mode 校验（构造即拒，configuration 类）。
+
+    1. 非 str（数值/布尔等）直接拒——不得被 str() 归一后静默入签；
+    2. trim（G2 TrimAll 同集）后为空 → 视为未设置（返回 None，头缺席）；
+    3. trim 后仅接受 public / preview（大小写敏感，与网关契约值一致）。
+    返回 trim 后上行值；None = 未设置。
+    """
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ConfigurationError(
+            "access_mode 须为字符串（仅 public/preview），实际 %s" % type(raw).__name__
+        )
+    trimmed = raw.strip(_TRIM_CHARS)
+    if not trimmed:
+        return None
+    if trimmed not in _ACCESS_MODES:
+        raise ConfigurationError(
+            "access_mode（x-wop-access-mode）仅接受 public/preview（trim 后大小写敏感），"
+            "实际 %r" % trimmed
+        )
+    return trimmed
+
+
+def resolve_api_version(raw: Optional[Union[int, str]]) -> Optional[str]:
+    """API 版本头 x-wop-api-version 校验（构造即拒，configuration 类）。
+
+    接受 int 或十进制数字字符串（extra_headers 头值恒为字符串）；bool/浮点/
+    非十进制字符串/<=0 均拒。trim 后为空 → 视为未设置（返回 None）。
+    返回规范十进制字符串（"002" → "2"）；None = 未设置。
+    """
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        raise ConfigurationError("api_version 须为正整数（>0），实际 %s" % type(raw).__name__)
+    if isinstance(raw, int):
+        value = raw
+    elif isinstance(raw, str):
+        trimmed = raw.strip(_TRIM_CHARS)
+        if not trimmed:
+            return None
+        if not trimmed.isascii() or not trimmed.isdigit():
+            raise ConfigurationError(
+                "api_version（x-wop-api-version）须为正整数（>0），实际 %r" % trimmed
+            )
+        # 逐位解析避免 CPython 3.11+ int() 十进制位数上限（超长串仍归 configuration）
+        value = 0
+        for ch in trimmed:
+            value = value * 10 + (ord(ch) - 48)
+    else:
+        raise ConfigurationError("api_version 须为正整数（>0），实际 %s" % type(raw).__name__)
+    if value <= 0:
+        raise ConfigurationError(
+            "api_version（x-wop-api-version）须为正整数（>0），实际 %r" % value
+        )
+    return str(value)
 
 
 def _now_ms() -> int:
@@ -266,6 +329,8 @@ class WopClient:
         nonce: Optional[str] = None,
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        access_mode: Optional[str] = None,
+        api_version: Optional[Union[int, str]] = None,
     ) -> RequestDraft:
         """构造请求（F9）：协议头组装 → L2 可选封装 → canonicalRequest → 签名。
 
@@ -281,6 +346,11 @@ class WopClient:
         x-wop-sub-mch-id 并自动纳入 signedHeaders；未传/空白 = 应用自身身份（头缺席，
         与旧版逐字节一致，AC-20）。须为可打印 ASCII、无内部空白、trim 后 ≤128 字符，
         违规构造即拒。extra_headers 携带该头等价 sub_mch_id 参数，双来源同传即拒。
+        access_mode / api_version 为灰度发布访问控制头（x-wop-access-mode /
+        x-wop-api-version）：签名前写入并自动纳入 signedHeaders；均未设置时头缺席
+        （与旧版逐字节一致）。access_mode 仅接受 public/preview（trim 后大小写敏感），
+        api_version 须为正整数（int 或十进制数字字符串）；preview 必须同时提供
+        api_version，违规构造即拒。extra_headers 携带同名头等价于参数，双来源同传即拒。
         """
         if level not in _LEVELS:
             raise ConfigurationError("level 必须为 L0 或 L2，实际 %r" % level)
@@ -321,6 +391,53 @@ class WopClient:
         resolved_sub_mch_id = (
             param_resolved if param_resolved is not None else header_resolved
         )
+        # 访问控制头同解析链（extra_headers 等价参数；双来源同传 = 歧义即拒）
+        header_access_mode = next(
+            (
+                value
+                for name, value in (extra_headers or {}).items()
+                if name.strip().lower() == _HEADER_ACCESS_MODE
+            ),
+            None,
+        )
+        param_access_mode = resolve_access_mode(access_mode)
+        header_access_mode_resolved = resolve_access_mode(header_access_mode)
+        if param_access_mode is not None and header_access_mode_resolved is not None:
+            raise ConfigurationError(
+                "access_mode 参数与 extra_headers['x-wop-access-mode'] 同时显式提供，请仅保留一处"
+            )
+        resolved_access_mode = (
+            param_access_mode
+            if param_access_mode is not None
+            else header_access_mode_resolved
+        )
+        header_api_version = next(
+            (
+                value
+                for name, value in (extra_headers or {}).items()
+                if name.strip().lower() == _HEADER_API_VERSION
+            ),
+            None,
+        )
+        # 头值恒为字符串（None = 未设置）；非 str 不得被 int()/str() 归一后静默入签
+        if header_api_version is not None and not isinstance(header_api_version, str):
+            raise ConfigurationError(
+                "api_version 须为字符串（extra_headers 头值），实际 %s"
+                % type(header_api_version).__name__
+            )
+        param_api_version = resolve_api_version(api_version)
+        header_api_version_resolved = resolve_api_version(header_api_version)
+        if param_api_version is not None and header_api_version_resolved is not None:
+            raise ConfigurationError(
+                "api_version 参数与 extra_headers['x-wop-api-version'] 同时显式提供，请仅保留一处"
+            )
+        resolved_api_version = (
+            param_api_version
+            if param_api_version is not None
+            else header_api_version_resolved
+        )
+        if resolved_access_mode == "preview" and resolved_api_version is None:
+            raise ConfigurationError("access_mode=preview 必须同时设置 api_version")
         safe_method = method.strip().upper()
         # spec:interop-v1 随机流消费顺序：nonce 池最前，先于 seal_l2 的 CEK/IV
         if not nonce:
@@ -342,6 +459,11 @@ class WopClient:
         # ISV D-13：签名前写入，signedHeaders 自动包含；缺席时头集合与旧行为完全一致
         if resolved_sub_mch_id is not None:
             headers[_HEADER_SUB_MCH_ID] = resolved_sub_mch_id
+        # 签名前写入，signedHeaders 自动包含；双头均缺席时保持旧头集合
+        if resolved_access_mode is not None:
+            headers[_HEADER_ACCESS_MODE] = resolved_access_mode
+        if resolved_api_version is not None:
+            headers[_HEADER_API_VERSION] = resolved_api_version
         if wire is not None:
             # D2：有 body 必产 digest；I1：digest 必入 signedHeaders（下方签名集合即全部头）
             headers["x-wop-content-digest"] = build_digest_header(self._suite, wire)
@@ -351,9 +473,14 @@ class WopClient:
         app_headers: Dict[str, str] = {}
         for name, value in (extra_headers or {}).items():
             low = name.strip().lower()
-            if low in (_HEADER_REQUEST_ID, _HEADER_SUB_MCH_ID):
-                # request_id 恒不入签（附录 I）；sub_mch_id 已在签名前由解析链写入。
-                # 若此处再并入会覆盖已验证值 → 签名/身份不一致
+            if low in (
+                _HEADER_REQUEST_ID,
+                _HEADER_SUB_MCH_ID,
+                _HEADER_ACCESS_MODE,
+                _HEADER_API_VERSION,
+            ):
+                # request_id 恒不入签（附录 I）；其余专用头已在签名前由解析链写入。
+                # 若此处再并入会覆盖已验证值 → 签名/身份/版本不一致
                 continue
             if low.startswith("x-wop-"):
                 headers[low] = str(value).strip()
@@ -424,8 +551,14 @@ class WopClient:
         level: str = "L0",
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        access_mode: Optional[str] = None,
+        api_version: Optional[Union[int, str]] = None,
     ) -> VerifyResult:
-        """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。"""
+        """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。
+
+        access_mode / api_version 语义同 build_request（灰度发布访问控制头，
+        签名前写入并自动入签）。
+        """
         if self._transport is None or self._sdk_config is None:
             raise ConfigurationError("execute 需要经 from_config/default_client 构造的客户端")
         validate_api_path(path)
@@ -437,6 +570,8 @@ class WopClient:
             expired_seconds=self._sdk_config.expired_seconds,
             request_id=request_id,
             sub_mch_id=sub_mch_id,
+            access_mode=access_mode,
+            api_version=api_version,
         )
         from .transports import send_draft
 
