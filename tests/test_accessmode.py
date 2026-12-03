@@ -88,13 +88,11 @@ class TestAccessHeadersSigned:
         draft = rsa_client.build_request("GET", PATH, api_version="002")
         assert draft.headers["x-wop-api-version"] == "2"
 
-    def test_only_mode_public(self, rsa_client):
-        draft = rsa_client.build_request("GET", PATH, access_mode="public")
-        assert draft.headers["x-wop-access-mode"] == "public"
-        assert "x-wop-api-version" not in draft.headers
-        assert "x-wop-access-mode" in _signed_names(draft)
+    def test_public_rejected(self, rsa_client):
+        with pytest.raises(ConfigurationError, match="仅接受 preview"):
+            rsa_client.build_request("GET", PATH, access_mode="public")
 
-    def test_only_version_explicit_public(self, rsa_client):
+    def test_only_version_explicit(self, rsa_client):
         draft = rsa_client.build_request("GET", PATH, api_version=3)
         assert draft.headers["x-wop-api-version"] == "3"
         assert "x-wop-access-mode" not in draft.headers
@@ -144,17 +142,18 @@ class TestPreviewRequiresVersion:
         assert draft.headers["x-wop-access-mode"] == "preview"
         assert draft.headers["x-wop-api-version"] == "1"
 
-    def test_public_without_version_accepted(self, rsa_client):
-        draft = rsa_client.build_request("GET", PATH, access_mode="public")
-        assert draft.headers["x-wop-access-mode"] == "public"
+    def test_public_rejected(self, rsa_client):
+        with pytest.raises(ConfigurationError, match="仅接受 preview"):
+            rsa_client.build_request("GET", PATH, access_mode="public")
 
 
 class TestAccessModeValidation:
     @pytest.mark.parametrize(
-        "bad", ["PREVIEW", "Preview", "PUBLIC", "previ ew", "preview2", "public!", "pre\x00view"]
+        "bad", ["PREVIEW", "Preview", "public", "PUBLIC", "previ ew", "preview2",
+                "public!", "pre\x00view"]
     )
     def test_invalid_mode_rejected(self, rsa_client, bad):
-        with pytest.raises(ConfigurationError, match="public/preview"):
+        with pytest.raises(ConfigurationError, match="仅接受 preview"):
             rsa_client.build_request("GET", PATH, access_mode=bad)
 
     @pytest.mark.parametrize("bad", [123, True, b"preview", ["preview"]])
@@ -203,7 +202,7 @@ class TestAccessHeaderSources:
             "x-wop-nonce", "x-wop-timestamp",
         ]
 
-    @pytest.mark.parametrize("bad", [123, True, b"public"])
+    @pytest.mark.parametrize("bad", [123, True, b"preview"])
     def test_extra_headers_non_string_mode_rejected(self, rsa_client, bad):
         with pytest.raises(ConfigurationError, match="须为字符串"):
             rsa_client.build_request(
@@ -220,8 +219,8 @@ class TestAccessHeaderSources:
     def test_both_sources_mode_rejected(self, rsa_client):
         with pytest.raises(ConfigurationError, match="x-wop-access-mode"):
             rsa_client.build_request(
-                "GET", PATH, access_mode="public",
-                extra_headers={"X-Wop-Access-Mode": "public"},
+                "GET", PATH, access_mode="preview",
+                extra_headers={"X-Wop-Access-Mode": "preview"},
             )
 
     def test_both_sources_version_rejected(self, rsa_client):
@@ -234,9 +233,9 @@ class TestAccessHeaderSources:
     def test_blank_param_does_not_conflict_with_header(self, rsa_client):
         draft = rsa_client.build_request(
             "GET", PATH, access_mode="  ", api_version="",
-            extra_headers={"x-wop-access-mode": "public", "x-wop-api-version": "5"},
+            extra_headers={"x-wop-access-mode": "preview", "x-wop-api-version": "5"},
         )
-        assert draft.headers["x-wop-access-mode"] == "public"
+        assert draft.headers["x-wop-access-mode"] == "preview"
         assert draft.headers["x-wop-api-version"] == "5"
 
 

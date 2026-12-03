@@ -70,10 +70,12 @@ SDK 在签名前写入 `x-wop-sub-mch-id`，并自动纳入 `x-wop-sign` 的 sig
 
 ## 灰度发布：访问模式与 API 版本
 
-按请求显式选择访问模式 / API 版本时，传 `access_mode` 与 `api_version`：
+`access_mode` **仅用于运维预览通道**。普通商户调用**不要设置该参数**：商户流量由
+网关分流规则控制，SDK 不显式指定版本。仅运维通过 preview 白名单通道选版时，才传
+`access_mode="preview"` 并同时传 `api_version`：
 
 ```python
-# 预览指定版本（preview 必须同时提供正整数 api_version）：
+# 运维预览指定版本（preview 必须同时提供正整数 api_version）：
 draft = client.build_request("POST", "/gateway/order/create", body,
                              access_mode="preview", api_version=2)
 # 一站式调用：
@@ -83,9 +85,10 @@ result = client.execute("POST", "/gateway/order/create", body,
 
 SDK 在签名前写入 `x-wop-access-mode` / `x-wop-api-version`，并自动纳入 `x-wop-sign`
 的 signedHeaders；两者均未设置时头不发送，请求头集合与签名与旧版逐字节一致。
-`access_mode` 仅接受 `public` / `preview`（trim 后大小写敏感）；`api_version` 须为
-正整数（int 或十进制数字字符串）；`preview` 缺少 `api_version`、非法模式或非法版本
-均抛 `ConfigurationError`。`extra_headers` 携带同名头等价于参数，双来源同传构造即拒。
+`access_mode` 仅接受 `preview`（运维预览通道，trim 后大小写敏感），传其他值（含
+`public`）均抛 `ConfigurationError`；`api_version` 须为正整数（int 或十进制数字
+字符串）；`preview` 缺少 `api_version`、非法模式或非法版本同样抛 `ConfigurationError`。
+`extra_headers` 携带同名头等价于参数，双来源同传构造即拒。
 
 ## 密钥准备
 

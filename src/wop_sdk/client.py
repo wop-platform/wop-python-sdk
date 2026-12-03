@@ -55,7 +55,7 @@ _HEADER_SUB_MCH_ID = "x-wop-sub-mch-id"
 _HEADER_ACCESS_MODE = "x-wop-access-mode"
 _HEADER_API_VERSION = "x-wop-api-version"
 
-_ACCESS_MODES = ("public", "preview")
+_ACCESS_MODES = ("preview",)
 
 # 附录 I/I3 日志义务：出向构造点 INFO 打印最终透传头值（非敏感，豁免脱敏）
 _OUT_LOG = logging.getLogger("wop_sdk.outbound")
@@ -125,21 +125,21 @@ def resolve_access_mode(raw: Optional[str]) -> Optional[str]:
 
     1. 非 str（数值/布尔等）直接拒——不得被 str() 归一后静默入签；
     2. trim（G2 TrimAll 同集）后为空 → 视为未设置（返回 None，头缺席）；
-    3. trim 后仅接受 public / preview（大小写敏感，与网关契约值一致）。
+    3. trim 后仅接受 preview（大小写敏感，与网关契约值一致）；商户流量由网关分流规则控制。
     返回 trim 后上行值；None = 未设置。
     """
     if raw is None:
         return None
     if not isinstance(raw, str):
         raise ConfigurationError(
-            "access_mode 须为字符串（仅 public/preview），实际 %s" % type(raw).__name__
+            "access_mode 须为字符串（仅 preview），实际 %s" % type(raw).__name__
         )
     trimmed = raw.strip(_TRIM_CHARS)
     if not trimmed:
         return None
     if trimmed not in _ACCESS_MODES:
         raise ConfigurationError(
-            "access_mode（x-wop-access-mode）仅接受 public/preview（trim 后大小写敏感），"
+            "access_mode 仅接受 preview（运维预览通道）；商户流量由网关分流规则控制，"
             "实际 %r" % trimmed
         )
     return trimmed
@@ -348,9 +348,10 @@ class WopClient:
         违规构造即拒。extra_headers 携带该头等价 sub_mch_id 参数，双来源同传即拒。
         access_mode / api_version 为灰度发布访问控制头（x-wop-access-mode /
         x-wop-api-version）：签名前写入并自动纳入 signedHeaders；均未设置时头缺席
-        （与旧版逐字节一致）。access_mode 仅接受 public/preview（trim 后大小写敏感），
-        api_version 须为正整数（int 或十进制数字字符串）；preview 必须同时提供
-        api_version，违规构造即拒。extra_headers 携带同名头等价于参数，双来源同传即拒。
+        （与旧版逐字节一致）。access_mode 仅接受 preview（运维预览通道，trim 后大小写
+        敏感）；商户流量由网关分流规则控制、不设该参数。api_version 须为正整数
+        （int 或十进制数字字符串），preview 必须同时提供 api_version，违规构造即拒。
+        extra_headers 携带同名头等价于参数，双来源同传即拒。
         """
         if level not in _LEVELS:
             raise ConfigurationError("level 必须为 L0 或 L2，实际 %r" % level)
