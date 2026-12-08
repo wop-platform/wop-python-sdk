@@ -47,7 +47,7 @@ jobs:
           BASE="${{ github.event.pull_request.base.ref }}"
           [ -z "$BASE" ] && BASE="${{ github.event.repository.default_branch }}"
           git fetch origin "$BASE" --quiet
-          FILES=$(git diff --name-only "origin/$BASE...HEAD" \
+          FILES=$(git diff --name-only --diff-filter=d "origin/$BASE...HEAD" \
             | grep -E '\.(py|go|java|cs|php|ts|js)$' || true)
           if [ -z "$FILES" ]; then
             echo "无语言文件变更，gate 通过。"
