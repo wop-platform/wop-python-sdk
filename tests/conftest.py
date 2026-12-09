@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """共享 fixture：黄金向量按 ref+sha256 从 wop-specs 真源拉取（对齐 java-sdk 模式）。
 
-副本不落库：collect 阶段拉取并校验，mismatch 即失败（fail-closed）。
+副本不落库：缓存命中则复用，否则拉取并校验，mismatch 即失败（fail-closed）。
 升级流程见 CONTRIBUTING：先合 wop-specs PR，再同步 WOP_SPECS_REF 与下方 sha256。
 """
 import hashlib
@@ -24,8 +24,14 @@ def _cache_hit(path, expected):
     """本地副本哈希已对：离线命中，省一次外网往返，门禁不再因 raw.githubusercontent 抖动变红。"""
     if not os.path.isfile(path):
         return False
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest() == expected
+    try:
+        digest = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                digest.update(chunk)
+    except OSError:
+        return False  # 读取失败按未命中处理，走网络重拉
+    return digest.hexdigest() == expected
 
 
 def _fetch_pinned_specs():
@@ -45,8 +51,10 @@ def _fetch_pinned_specs():
                 f"wop-specs {src} sha256 mismatch：期望 {expected}，实得 {digest}；"
                 "向量升级须先合 wop-specs PR 再同步钉版"
             )
-        with open(dest, "wb") as f:
+        tmp = f"{dest}.{os.getpid()}.tmp"
+        with open(tmp, "wb") as f:
             f.write(data)
+        os.replace(tmp, dest)  # 原子落盘：并发读者不会读到半截
 
 
 _fetch_pinned_specs()
