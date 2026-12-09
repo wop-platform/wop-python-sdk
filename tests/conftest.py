@@ -20,11 +20,22 @@ WOP_SPECS_SHA256 = {
 }
 
 
+def _cache_hit(path, expected):
+    """本地副本哈希已对：离线命中，省一次外网往返，门禁不再因 raw.githubusercontent 抖动变红。"""
+    if not os.path.isfile(path):
+        return False
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest() == expected
+
+
 def _fetch_pinned_specs():
     fixtures_dir = os.path.join(HERE, "fixtures")
     os.makedirs(fixtures_dir, exist_ok=True)  # 副本出库后目录可能不存在
 
     for src, expected in WOP_SPECS_SHA256.items():
+        dest = os.path.join(fixtures_dir, os.path.basename(src))
+        if _cache_hit(dest, expected):
+            continue
         url = f"https://raw.githubusercontent.com/wop-platform/wop-specs/{WOP_SPECS_REF}/{src}"
         with urllib.request.urlopen(url, timeout=30) as resp:
             data = resp.read()
@@ -34,7 +45,7 @@ def _fetch_pinned_specs():
                 f"wop-specs {src} sha256 mismatch：期望 {expected}，实得 {digest}；"
                 "向量升级须先合 wop-specs PR 再同步钉版"
             )
-        with open(os.path.join(HERE, "fixtures", os.path.basename(src)), "wb") as f:
+        with open(dest, "wb") as f:
             f.write(data)
 
 
