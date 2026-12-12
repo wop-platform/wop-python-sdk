@@ -60,8 +60,16 @@ def validate_and_normalize(raw: WopSdkConfig) -> WopSdkConfig:
     )
 
 
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+"""允许 http 明文放行的回环主机：只认三个规范写法（K20）。
+
+放行面刻意做小——不认 127.0.0.2、127.1 等变体，也不做 DNS 解析：判据若取决于域名
+解析结果，安全边界就随运行环境漂移。IPv6 由 urlparse 归一为无方括号形态（::1）。
+"""
+
+
 def validate_gateway_url(value: str, field_name: str) -> str:
-    """K20：HTTPS 绝对 URL，拒绝 query/fragment，加载时 trim 尾部 /。"""
+    """K20：HTTPS 绝对 URL（回环主机允许 http），拒绝 query/fragment，加载时 trim 尾部 /。"""
     if value is None or not str(value).strip():
         raise ConfigurationError(f"{field_name} 不是合法 URL: {value}")
     trimmed = str(value).strip()
@@ -69,8 +77,12 @@ def validate_gateway_url(value: str, field_name: str) -> str:
         parsed = urlparse(trimmed)
     except ValueError as exc:
         raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}") from exc
-    if not parsed.scheme or parsed.scheme.lower() != "https":
-        raise ConfigurationError(f"{field_name} 须为 HTTPS 绝对 URL: {trimmed}")
+    scheme = (parsed.scheme or "").lower()
+    plain_loopback = scheme == "http" and (parsed.hostname or "").lower() in LOOPBACK_HOSTS
+    if scheme != "https" and not plain_loopback:
+        raise ConfigurationError(
+            f"{field_name} 须为 HTTPS 绝对 URL（仅 localhost / 127.0.0.1 / [::1] 允许 http）: {trimmed}"
+        )
     if parsed.query or parsed.fragment:
         raise ConfigurationError(f"{field_name} 不得含 query 或 fragment: {trimmed}")
     if not parsed.netloc:
@@ -82,7 +94,9 @@ def validate_gateway_url(value: str, field_name: str) -> str:
     except ValueError as exc:
         raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}") from exc
     path = parsed.path or ""
-    normalized = "https://" + host.lower()
+    # urlparse.hostname 会剥掉 IPv6 的方括号，拼回绝对 URL 时必须还原，否则得到 ::1:8080 这种非法串
+    literal_host = f"[{host.lower()}]" if ":" in host else host.lower()
+    normalized = scheme + "://" + literal_host
     if port is not None:
         normalized += f":{port}"
     normalized += path

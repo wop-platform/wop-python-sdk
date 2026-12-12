@@ -145,6 +145,27 @@ def test_validate_gateway_url_normalizes():
         "https://gw.example.com:8443/gateway"
 
 
+@pytest.mark.parametrize("url,expected", [
+    ("http://localhost:8080/gateway/", "http://localhost:8080/gateway"),
+    ("HTTP://127.0.0.1:8080/gateway", "http://127.0.0.1:8080/gateway"),
+    ("http://[::1]:8080/gateway", "http://[::1]:8080/gateway"),
+])
+def test_validate_gateway_url_allows_loopback_http(url, expected):
+    """回环主机可用明文 http，且 scheme 原样保留（不归一成 https）。"""
+    assert validate_gateway_url(url, "serverRoot") == expected
+
+
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.2/gateway",
+    "http://localhost./gateway",
+    "http://[::2]/gateway",
+])
+def test_validate_gateway_url_rejects_non_loopback_http(url):
+    """回环之外的明文主机仍须拒绝。"""
+    with pytest.raises(ConfigurationError, match="须为 HTTPS 绝对 URL"):
+        validate_gateway_url(url, "serverRoot")
+
+
 @pytest.mark.parametrize("path", [None, "", "gateway/x", "//x", "/a?b", "/a#b", "https://x.com/p"])
 def test_validate_api_path_negative(path):
     with pytest.raises(ConfigurationError):
