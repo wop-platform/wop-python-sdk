@@ -14,7 +14,7 @@ import threading
 import time
 import uuid
 from dataclasses import asdict, dataclass, is_dataclass
-from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Optional, Protocol, Union
 
 if TYPE_CHECKING:
     from .config._models import WopSdkConfig
@@ -50,8 +50,14 @@ from .suites import Suite, parse_suite
 Csprng = Callable[[int], bytes]
 
 # 请求 body 输入：bytes/str 为原文；dataclass 与 JSON 原生映射/序列按紧凑 UTF-8 JSON
-# 编码；其余对象由 _normalize_body 的白名单在运行时拒绝（不做任意对象兜底）。
-BodyInput = Union[bytes, str, Mapping[str, Any], Sequence[Any], object]
+# 编码；其余对象由 _normalize_body 的白名单（dict/list/tuple）在运行时拒绝（不做任意对象兜底）。
+
+
+class _DataclassInstance(Protocol):
+    __dataclass_fields__: ClassVar[dict[str, Any]]
+
+
+BodyInput = Union[bytes, str, dict[Any, Any], list[Any], tuple[Any, ...], _DataclassInstance]
 
 _LEVELS = ("L0", "L2")
 _DEK_PREFIX = "L2;dek="
@@ -397,17 +403,15 @@ class WopClient:
             return body
         if isinstance(body, str):
             return body.encode("utf-8")
-        if is_dataclass(body) and not isinstance(body, type):
-            value: object = asdict(body)
-        elif isinstance(body, (dict, list, tuple)):
-            value = body
-        else:
+        is_dc = is_dataclass(body) and not isinstance(body, type)
+        if not (is_dc or isinstance(body, (dict, list, tuple))):
             raise ConfigurationError(
                 "body 仅接受 bytes/str/dataclass/dict/list/tuple，实际 %r" % type(body).__name__
             )
         try:
+            value: object = asdict(body) if is_dc else body
             return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, RecursionError) as exc:
             raise ConfigurationError(f"body JSON 编码失败：{exc}") from exc
 
     # ---------- 入向 ----------

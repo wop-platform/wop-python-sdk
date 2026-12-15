@@ -3,6 +3,7 @@
 回调验证、L0/L2 全链路 roundtrip、幂等。"""
 import hashlib
 import json
+import threading
 from dataclasses import asdict, dataclass
 
 import pytest
@@ -32,6 +33,12 @@ class _Buyer:
 class _Order:
     order_id: int
     buyer: _Buyer
+
+
+@dataclass
+class _LockedOrder:
+    order_id: int
+    lock: object
 
 
 @pytest.fixture(scope="module")
@@ -267,6 +274,32 @@ class TestBodyInput:
         for body in (Plain(), _Order, {1, 2}, cyclic):
             with pytest.raises(ConfigurationError, match="body"):
                 rsa_client.build_request("POST", PATH, body)
+
+    def test_normalization_failure_consumes_no_signature_call(self, rsa_client, monkeypatch):
+        sign_calls = []
+        monkeypatch.setattr(client_mod, "sign", lambda *args, **kwargs: sign_calls.append(args))
+        cyclic = []
+        cyclic.append(cyclic)
+        for body in (object(), cyclic, _LockedOrder(order_id=1, lock=threading.Lock())):
+            with pytest.raises(ConfigurationError, match="body"):
+                rsa_client.build_request("POST", PATH, body)
+        assert sign_calls == []
+
+    def test_non_deepcopyable_dataclass_field_rejected(self, rsa_client):
+        with pytest.raises(ConfigurationError, match="body JSON 编码失败") as exc:
+            rsa_client.build_request("POST", PATH, _LockedOrder(order_id=1, lock=threading.Lock()))
+        assert "cannot pickle" in str(exc.value)
+
+    def test_self_referential_dataclass_rejected(self, rsa_client):
+        @dataclass
+        class _Node:
+            next: object = None
+
+        node = _Node()
+        node.next = node
+        with pytest.raises(ConfigurationError, match="body JSON 编码失败") as exc:
+            rsa_client.build_request("POST", PATH, node)
+        assert "maximum recursion depth" in str(exc.value)
 
     def test_l2_dataclass_plaintext_is_json_bytes(self, rsa_client, vec_keys):
         order = _Order(order_id=7, buyer=_Buyer(name="张三"))
