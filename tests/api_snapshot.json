@@ -824,7 +824,7 @@
                   "left": {
                     "cls": "ExprName",
                     "member": null,
-                    "name": "Mapping"
+                    "name": "dict"
                   },
                   "slice": {
                     "cls": "ExprTuple",
@@ -832,7 +832,7 @@
                       {
                         "cls": "ExprName",
                         "member": null,
-                        "name": "str"
+                        "name": "Any"
                       },
                       {
                         "cls": "ExprName",
@@ -848,7 +848,7 @@
                   "left": {
                     "cls": "ExprName",
                     "member": null,
-                    "name": "Sequence"
+                    "name": "list"
                   },
                   "slice": {
                     "cls": "ExprName",
@@ -857,9 +857,29 @@
                   }
                 },
                 {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "Any"
+                      },
+                      "..."
+                    ],
+                    "implicit": true
+                  }
+                },
+                {
                   "cls": "ExprName",
                   "member": null,
-                  "name": "object"
+                  "name": "_DataclassInstance"
                 }
               ],
               "implicit": true
@@ -882,6 +902,23 @@
           "path": "wop_sdk.client.Callable",
           "runtime": true,
           "target_path": "typing.Callable"
+        },
+        "ClassVar": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "ClassVar",
+          "path": "wop_sdk.client.ClassVar",
+          "runtime": true,
+          "target_path": "typing.ClassVar"
         },
         "ConfigurationError": {
           "analysis": "static",
@@ -1015,23 +1052,6 @@
           "runtime": true,
           "target_path": "wop_sdk.errors.DigestMismatchError"
         },
-        "Mapping": {
-          "analysis": "static",
-          "inherited": false,
-          "is_class_private": false,
-          "is_deprecated": false,
-          "is_exported": false,
-          "is_imported": true,
-          "is_private": false,
-          "is_public": false,
-          "is_special": false,
-          "is_wildcard_exposed": true,
-          "kind": "alias",
-          "name": "Mapping",
-          "path": "wop_sdk.client.Mapping",
-          "runtime": true,
-          "target_path": "typing.Mapping"
-        },
         "Optional": {
           "analysis": "static",
           "inherited": false,
@@ -1065,6 +1085,23 @@
           "path": "wop_sdk.client.PLATFORM_INBOUND_USER_ID",
           "runtime": true,
           "target_path": "wop_sdk.sm2crypto.PLATFORM_INBOUND_USER_ID"
+        },
+        "Protocol": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Protocol",
+          "path": "wop_sdk.client.Protocol",
+          "runtime": true,
+          "target_path": "typing.Protocol"
         },
         "ProtocolFormatError": {
           "analysis": "static",
@@ -1364,23 +1401,6 @@
           "name": "RequestDraft",
           "path": "wop_sdk.client.RequestDraft",
           "runtime": true
-        },
-        "Sequence": {
-          "analysis": "static",
-          "inherited": false,
-          "is_class_private": false,
-          "is_deprecated": false,
-          "is_exported": false,
-          "is_imported": true,
-          "is_private": false,
-          "is_public": false,
-          "is_special": false,
-          "is_wildcard_exposed": true,
-          "kind": "alias",
-          "name": "Sequence",
-          "path": "wop_sdk.client.Sequence",
-          "runtime": true,
-          "target_path": "typing.Sequence"
         },
         "SignatureVerifyError": {
           "analysis": "static",
