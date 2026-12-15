@@ -106,7 +106,7 @@ def resolve_sub_mch_id(raw: Optional[str]) -> Optional[str]:
     if not isinstance(raw, str):
         # J2 构造即拒：非 str（如数值型 plf_co_id）不得被 str() 归一后静默入签
         raise ConfigurationError(
-            "subMchId 须为字符串（子商户 plf_co_id），实际 %s" % type(raw).__name__
+            f"subMchId 须为字符串（子商户 plf_co_id），实际 {type(raw).__name__}"
         )
     for ch in raw:
         if ord(ch) < 0x20 or ord(ch) > 0x7E:
@@ -408,7 +408,7 @@ class WopClient:
         try:
             return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         except (TypeError, ValueError) as exc:
-            raise ConfigurationError("body JSON 编码失败：%s" % exc) from exc
+            raise ConfigurationError(f"body JSON 编码失败：{exc}") from exc
 
     # ---------- 入向 ----------
 
