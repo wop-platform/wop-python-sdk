@@ -219,4 +219,27 @@ def test_no_backup_roots_single_attempt(vec_keys):
         WopClient.from_config(config).execute("POST", "/v1/order", b'{"a":1}')
 
     assert transport.urls == [PRIMARY + "/v1/order"]
-    assert str(exc.value) == "全部网关地址不可用（已尝试 1 个）"
+    # 无备用 = 不发生 Failover，底层异常原样上抛（与 Java/Go/PHP/.NET 一致）
+    assert str(exc.value) == "主网关挂了"
+
+
+def test_no_backup_connect_failure_not_wrapped(vec_keys):
+    """无备用 + 连接失败 → 原始连接错误上抛，不包装成 K22 消息。"""
+    transport = ScriptedTransport([TransportFailure("connect refused", phase="connect")])
+    config = (
+        WopSdkConfig.builder()
+        .app_key("app_001")
+        .suite(RSA_REQ)
+        .merchant_private_key(vec_keys["rsa3072"]["privatePkcs8B64"])
+        .platform_public_key(vec_keys["rsa3072"]["publicSpkiB64"])
+        .server_root(PRIMARY)
+        .transport(transport)
+        .build()
+    )
+
+    with pytest.raises(TransportFailure) as exc:
+        WopClient.from_config(config).execute("POST", "/v1/order", b'{"a":1}')
+
+    assert str(exc.value) == "connect refused"
+    assert "网关地址不可用" not in str(exc.value)
+    assert transport.urls == [PRIMARY + "/v1/order"]

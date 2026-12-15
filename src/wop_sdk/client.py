@@ -485,11 +485,16 @@ class WopClient:
         签名覆盖的是 path 而非 host，故同一份 draft 可投递到任意候选网关，
         重试不改变签名语义。读超时（body 已发出）、HTTP 状态码、协议类错误
         一律不重试——非幂等 POST 重复提交风险。
+
+        未配备用网关时不接管地址、直接单次投递：此路径不发生 Failover，
+        底层异常原样上抛（与 Java/Go/PHP/.NET 一致，不包装成 K22 消息）。
         """
         from .transports import TransportFailure
 
         sdk_config = self._sdk_config
         candidates = failover_candidates(sdk_config.server_root, sdk_config.backup_server_roots)
+        if len(candidates) <= 1:
+            return send_draft(self._transport, sdk_config.server_root, draft)
         max_retry = sdk_config.http_client.max_retry_count
         max_attempts = 1 + min(max_retry, max(0, len(candidates) - 1))
         last: Optional[BaseException] = None
