@@ -61,9 +61,7 @@ def _normalize(exc: BaseException) -> TransportFailure:
     ``ConnectTimeout`` 属 pre-send，``ReadTimeout`` 及其他一律 ``sent``。
     """
     name = type(exc).__name__
-    if name in ("ConnectTimeout", "ProxyError"):
-        return TransportFailure("请求发送失败：%s" % (exc,), phase="connect", cause=exc)
-    if name == "ConnectionError":
-        # requests.ConnectionError 同时涵盖连接期与"连接被对端重置"两种，保守按 sent
-        return TransportFailure("请求发送失败：%s" % (exc,), phase="sent", cause=exc)
-    return TransportFailure("请求发送失败：%s" % (exc,), phase="sent", cause=exc)
+    # ConnectTimeout/ProxyError 属 pre-send；ConnectionError 同时涵盖连接期与
+    # "连接被对端重置"两种，保守归 sent，其余也一律 sent。
+    phase = "connect" if name in ("ConnectTimeout", "ProxyError") else "sent"
+    return TransportFailure(f"请求发送失败：{exc}", phase=phase, cause=exc)
