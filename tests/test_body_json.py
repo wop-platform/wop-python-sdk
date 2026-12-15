@@ -419,6 +419,14 @@ class TestRejectedBeforeSigningAndIo:
         body = {"v": datetime(9999, 12, 31, 23, 0, tzinfo=_UTC)}
         _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：.*超出可表示范围")
 
+    def test_nesting_beyond_recursion_limit_rejected(self, rsa_client, monkeypatch, sent):
+        body = current = []
+        for _ in range(sys.getrecursionlimit() + 100):
+            child = []
+            current.append(child)
+            current = child
+        _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：maximum recursion depth")
+
     def test_dataclass_inside_container_rejected(self, rsa_client, monkeypatch, sent):
         refund = _Refund(Decimal("1.10"), datetime(2026, 12, 15), date(2026, 12, 15))
         for body in ({"refund": refund}, [refund], (refund,), {"x": [refund]}):
