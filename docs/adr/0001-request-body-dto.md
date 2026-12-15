@@ -4,6 +4,7 @@
 - 基线: `a351052`
 - 范围: `src/wop_sdk/client.py` 的 `_normalize_body`、`BodyInput`、`build_request`、`execute`，
   `tests/test_client.py` 的 `TestBodyInput`
+- 部分取代: value 形态的编码规则与异常边界见 [0002](0002-encoding-fidelity.md)
 
 ## 背景与裁决
 

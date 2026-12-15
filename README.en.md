@@ -82,9 +82,20 @@ The `body` argument of `build_request` / `execute` accepts three kinds of input:
   is absent (D2);
 - `bytes` / `str`: sent as UTF-8 bytes verbatim, never wrapped in JSON quotes
   (existing callers' wire bytes stay unchanged);
-- dataclass, `dict`, `list`, `tuple`: encoded as compact UTF-8 JSON
-  (`separators=(",", ":")`, `ensure_ascii=False`) and used as the wire body, then
-  entering the existing digest, signing, and L2 encryption path.
+- dataclass, `dict`, `list`, `tuple`, `Decimal`, `datetime`, `date`: encoded as compact
+  UTF-8 JSON and used as the wire body, then entering the existing digest, signing, and
+  L2 encryption path.
+
+Encoding rules (`wop-specs` appendix O6):
+
+- `Decimal` keeps its digits and never uses an exponent: `Decimal("1.10")` → `1.10`,
+  `Decimal("1E+21")` → `1000000000000000000000`;
+- `float` keeps its shortest round-trip form; the SDK does not rewrite it;
+- `datetime` → `yyyy-MM-dd HH:mm:ss`; `.SSS` is appended when the sub-second part is
+  non-zero (finer digits are truncated). Values with a time zone are converted to UTC+8;
+  values without one are printed as is. `date` → `yyyy-MM-dd`;
+- `NaN`, `±Inf`, circular references, and types not listed above have no faithful JSON
+  form and are rejected as unencodable input.
 
 Plain class instances, `set`, circular references, and other unencodable inputs raise
 `ConfigurationError` before signing and before any network IO. The response direction
