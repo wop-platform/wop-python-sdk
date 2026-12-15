@@ -118,7 +118,7 @@ _UNSUPPORTED_VALUES = [
     pytest.param(timedelta(seconds=1), id="timedelta"),
     pytest.param(range(3), id="range"),
     pytest.param(_closure(), id="closure"),
-    pytest.param((x for x in [1]), id="generator"),
+    pytest.param(iter([1]), id="iterator"),
     pytest.param(threading.Lock(), id="lock"),
     pytest.param(io.BytesIO(b"x"), id="open-stream"),
 ]
