@@ -1,11 +1,32 @@
 # -*- coding: utf-8 -*-
 """stdlib urllib 适配器（零依赖，随主包交付）。"""
+import socket
 import urllib.error
 import urllib.request
 from typing import Dict, Iterator, Optional
 
-from . import HttpResponse, _READ_CHUNK, read_capped
+from . import HttpResponse, TransportFailure, _READ_CHUNK, read_capped
 from ..config._models import HttpClientSettings
+
+
+def _classify_urllib_error(exc: BaseException) -> str:
+    """把 urllib 原生异常映射为传输阶段（§7.3/K4）。
+
+    ``URLError.reason`` 直接给出底层原因：连接被拒 / DNS 失败 / 网络或主机不可达
+    属 pre-send；超时（``TimeoutError``/``socket.timeout``）无法区分连接与读阶段，
+    按 ``sent`` 处理（fail-safe，避免非幂等 POST 重复提交）。
+    """
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, (TimeoutError, socket.timeout)):
+        return "sent"
+    if isinstance(reason, (ConnectionRefusedError, socket.gaierror)):
+        return "connect"
+    if isinstance(reason, OSError) and getattr(reason, "errno", None) in (
+        101,  # ENETUNREACH
+        113,  # EHOSTUNREACH
+    ):
+        return "connect"
+    return "sent"
 
 
 def _urllib_chunks(resp) -> Iterator[bytes]:
@@ -47,3 +68,11 @@ class UrllibTransport:
                 {k.lower(): v for k, v in exc.headers.items()},
                 read_capped(_urllib_chunks(exc)),
             )
+        except urllib.error.URLError as exc:
+            raise TransportFailure(
+                "请求发送失败：%s" % (getattr(exc, "reason", exc),),
+                phase=_classify_urllib_error(exc),
+                cause=exc,
+            ) from exc
+        except (TimeoutError, socket.timeout) as exc:
+            raise TransportFailure("请求发送失败：读超时", phase="sent", cause=exc) from exc

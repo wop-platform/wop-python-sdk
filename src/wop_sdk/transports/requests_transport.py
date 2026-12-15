@@ -2,7 +2,8 @@
 """requests peer 适配器（extras：``pip install 'wop-python-sdk[requests]'``）。"""
 from typing import Dict, Optional
 
-from . import HttpResponse, _READ_CHUNK, read_capped
+from . import HttpResponse, TransportFailure, _READ_CHUNK, read_capped
+from ..errors import WopSdkError
 
 
 class RequestsTransport:
@@ -24,18 +25,23 @@ class RequestsTransport:
     def send(
         self, method: str, url: str, headers: Dict[str, str], body: Optional[bytes]
     ) -> HttpResponse:
-        resp = self._session.request(
-            method, url, headers=headers, data=body, stream=True
-        )
         try:
-            data = read_capped(resp.iter_content(_READ_CHUNK))
-        finally:
-            resp.close()
-        return HttpResponse(
-            resp.status_code,
-            {k.lower(): v for k, v in resp.headers.items()},
-            data,
-        )
+            resp = self._session.request(
+                method, url, headers=headers, data=body, stream=True
+            )
+            try:
+                data = read_capped(resp.iter_content(_READ_CHUNK))
+            finally:
+                resp.close()
+            return HttpResponse(
+                resp.status_code,
+                {k.lower(): v for k, v in resp.headers.items()},
+                data,
+            )
+        except WopSdkError:
+            raise  # SDK 自有错误（含响应体超限的 ProtocolFormatError）原样上抛
+        except Exception as exc:  # noqa: BLE001 —— 边界归一，见下
+            raise _normalize(exc) from exc
 
     def close(self) -> None:
         self._session.close()
@@ -45,3 +51,19 @@ class RequestsTransport:
 
     def __exit__(self, *exc_info) -> None:
         self.close()
+
+
+def _normalize(exc: BaseException) -> TransportFailure:
+    """requests 异常 → TransportFailure（§7.3/K4）。
+
+    ``ConnectionError`` 覆盖连接拒绝/DNS 失败/网络不可达（requests 内部把
+    ``ProtocolError`` 等也归入本类，无法再细分时按 ``sent`` 处理，即不重试）；
+    ``ConnectTimeout`` 属 pre-send，``ReadTimeout`` 及其他一律 ``sent``。
+    """
+    name = type(exc).__name__
+    if name in ("ConnectTimeout", "ProxyError"):
+        return TransportFailure("请求发送失败：%s" % (exc,), phase="connect", cause=exc)
+    if name == "ConnectionError":
+        # requests.ConnectionError 同时涵盖连接期与"连接被对端重置"两种，保守按 sent
+        return TransportFailure("请求发送失败：%s" % (exc,), phase="sent", cause=exc)
+    return TransportFailure("请求发送失败：%s" % (exc,), phase="sent", cause=exc)
