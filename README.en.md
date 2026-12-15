@@ -74,6 +74,22 @@ the header is absent and the header set/signature are byte-identical to earlier 
 both is rejected. The header takes effect only when the gateway sub-merchant gray gate is
 open for the app and the app is an ISV app (`app_type=20`).
 
+## Request Body Input
+
+The `body` argument of `build_request` / `execute` accepts three kinds of input:
+
+- `None`, omitted, empty `bytes`, or empty `str`: no body, so `x-wop-content-digest`
+  is absent (D2);
+- `bytes` / `str`: sent as UTF-8 bytes verbatim, never wrapped in JSON quotes
+  (existing callers' wire bytes stay unchanged);
+- dataclass, `dict`, `list`, `tuple`: encoded as compact UTF-8 JSON
+  (`separators=(",", ":")`, `ensure_ascii=False`) and used as the wire body, then
+  entering the existing digest, signing, and L2 encryption path.
+
+Plain class instances, `set`, circular references, and other unencodable inputs raise
+`ConfigurationError` before signing and before any network IO. The response direction
+(`verify_response` / `verify_callback`) still accepts raw `bytes` / `str` only.
+
 ## Key Preparation
 
 Keys are passed as strings (PEM or single-line Base64) and parsed inside the SDK

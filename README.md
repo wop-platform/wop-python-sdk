@@ -68,6 +68,19 @@ SDK 在签名前写入 `x-wop-sub-mch-id`，并自动纳入 `x-wop-sign` 的 sig
 与旧版逐字节一致（AC-20）。`extra_headers` 携带该头等价于参数；双来源同传构造即拒。
 该头仅在网关子商户灰度放行且应用为 ISV 应用（`app_type=20`）时生效。
 
+## 请求 body 输入
+
+`build_request` / `execute` 的 `body` 接受三类输入：
+
+- `None`、省略、空 `bytes`、空 `str`：无 body，`x-wop-content-digest` 缺席（D2）；
+- `bytes` / `str`：按 UTF-8 原文直传，不做 JSON 引号包裹（既有调用方线上字节不变）；
+- dataclass、`dict`、`list`、`tuple`：以紧凑 UTF-8 JSON（`separators=(",", ":")`、
+  `ensure_ascii=False`）编码后作为 wire body，再进入摘要、签名与 L2 加密链路。
+
+普通类实例、`set`、循环引用等不可编码输入在签名与任何网络 IO 之前抛
+`ConfigurationError`。响应方向 `verify_response` / `verify_callback` 仍只接收原始
+`bytes` / `str`。
+
 ## 密钥准备
 
 密钥入参为字符串（PEM 或 Base64 单行），SDK 内部解析（D12 分发契约）：
