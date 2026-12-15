@@ -10,9 +10,18 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, Optional, Protocol, runtime_checkable
 
 from ..client import RequestDraft
-from ..errors import ProtocolFormatError
+from ..errors import ProtocolFormatError, WopSdkError
 
-__all__ = ["HttpResponse", "MAX_RESPONSE_BYTES", "Transport", "UrllibTransport", "read_capped", "send_draft"]
+__all__ = [
+    "HttpResponse",
+    "MAX_RESPONSE_BYTES",
+    "Transport",
+    "TransportFailure",
+    "UrllibTransport",
+    "failover_candidates",
+    "read_capped",
+    "send_draft",
+]
 
 # 响应体上限 11MB：与网关 maxContentLength 及各语言 SDK（dotnet/Go 11<<20）对齐；
 # 必须在读取过程中生效（流式计数），而非整体缓冲后检查
@@ -45,6 +54,27 @@ class HttpResponse:
     body: bytes
 
 
+class TransportFailure(WopSdkError):
+    """传输层失败（§2.2 system 类），带传输阶段以判定 Failover 可重试性。
+
+    ``phase`` 语义对齐 §7.3/K4：
+
+    - ``"connect"``：连接尚未建立、请求字节未发出 —— 切备用网关无重复副作用；
+    - ``"sent"``：请求字节已发出（含读响应阶段、读超时）—— 重试可能造成非幂等
+      POST 重复提交，禁止 Failover。
+
+    适配器须在边界把各 HTTP 栈的原生异常归一为本类；``phase`` 无法判别时取
+    ``"sent"``（fail-safe：宁可不切，也不冒重复提交风险）。
+    """
+
+    category = "system"
+
+    def __init__(self, message: str, phase: str = "sent", cause: Optional[BaseException] = None):
+        super().__init__(message)
+        self.phase = phase
+        self.cause = cause
+
+
 @runtime_checkable
 class Transport(Protocol):
     def send(
@@ -57,6 +87,17 @@ def send_draft(transport: Transport, base_url: str, draft: RequestDraft) -> Http
     """把 RequestDraft 交给 Transport：URL = base_url + path。"""
     url = base_url.rstrip("/") + draft.path
     return transport.send(draft.method, url, draft.headers, draft.wire_body)
+
+
+def failover_candidates(primary: str, backups: Iterable[str]) -> list:
+    """Failover 候选集：主网关固定优先 + 备用有序，去重保序（§7.3）。"""
+    seen = set()
+    out = []
+    for root in (primary, *backups):
+        if root and root not in seen:
+            seen.add(root)
+            out.append(root)
+    return out
 
 
 from .urllib_transport import UrllibTransport  # noqa: E402  （置于 __all__ 定义后避免循环）

@@ -8902,7 +8902,9 @@
         "HttpResponse",
         "MAX_RESPONSE_BYTES",
         "Transport",
+        "TransportFailure",
         "UrllibTransport",
+        "failover_candidates",
         "read_capped",
         "send_draft"
       ],
@@ -9371,6 +9373,169 @@
           "path": "wop_sdk.transports.Transport",
           "runtime": true
         },
+        "TransportFailure": {
+          "analysis": "static",
+          "bases": [
+            {
+              "cls": "ExprName",
+              "member": "TransportFailure",
+              "name": "WopSdkError"
+            }
+          ],
+          "decorators": [],
+          "docstring": {
+            "parsed": [
+              {
+                "kind": "text",
+                "value": "\u4f20\u8f93\u5c42\u5931\u8d25\uff08\u00a72.2 system \u7c7b\uff09\uff0c\u5e26\u4f20\u8f93\u9636\u6bb5\u4ee5\u5224\u5b9a Failover \u53ef\u91cd\u8bd5\u6027\u3002\n\n``phase`` \u8bed\u4e49\u5bf9\u9f50 \u00a77.3/K4\uff1a\n\n- ``\"connect\"``\uff1a\u8fde\u63a5\u5c1a\u672a\u5efa\u7acb\u3001\u8bf7\u6c42\u5b57\u8282\u672a\u53d1\u51fa \u2014\u2014 \u5207\u5907\u7528\u7f51\u5173\u65e0\u91cd\u590d\u526f\u4f5c\u7528\uff1b\n- ``\"sent\"``\uff1a\u8bf7\u6c42\u5b57\u8282\u5df2\u53d1\u51fa\uff08\u542b\u8bfb\u54cd\u5e94\u9636\u6bb5\u3001\u8bfb\u8d85\u65f6\uff09\u2014\u2014 \u91cd\u8bd5\u53ef\u80fd\u9020\u6210\u975e\u5e42\u7b49\n  POST \u91cd\u590d\u63d0\u4ea4\uff0c\u7981\u6b62 Failover\u3002\n\n\u9002\u914d\u5668\u987b\u5728\u8fb9\u754c\u628a\u5404 HTTP \u6808\u7684\u539f\u751f\u5f02\u5e38\u5f52\u4e00\u4e3a\u672c\u7c7b\uff1b``phase`` \u65e0\u6cd5\u5224\u522b\u65f6\u53d6\n``\"sent\"``\uff08fail-safe\uff1a\u5b81\u53ef\u4e0d\u5207\uff0c\u4e5f\u4e0d\u5192\u91cd\u590d\u63d0\u4ea4\u98ce\u9669\uff09\u3002"
+              }
+            ],
+            "value": "\u4f20\u8f93\u5c42\u5931\u8d25\uff08\u00a72.2 system \u7c7b\uff09\uff0c\u5e26\u4f20\u8f93\u9636\u6bb5\u4ee5\u5224\u5b9a Failover \u53ef\u91cd\u8bd5\u6027\u3002\n\n``phase`` \u8bed\u4e49\u5bf9\u9f50 \u00a77.3/K4\uff1a\n\n- ``\"connect\"``\uff1a\u8fde\u63a5\u5c1a\u672a\u5efa\u7acb\u3001\u8bf7\u6c42\u5b57\u8282\u672a\u53d1\u51fa \u2014\u2014 \u5207\u5907\u7528\u7f51\u5173\u65e0\u91cd\u590d\u526f\u4f5c\u7528\uff1b\n- ``\"sent\"``\uff1a\u8bf7\u6c42\u5b57\u8282\u5df2\u53d1\u51fa\uff08\u542b\u8bfb\u54cd\u5e94\u9636\u6bb5\u3001\u8bfb\u8d85\u65f6\uff09\u2014\u2014 \u91cd\u8bd5\u53ef\u80fd\u9020\u6210\u975e\u5e42\u7b49\n  POST \u91cd\u590d\u63d0\u4ea4\uff0c\u7981\u6b62 Failover\u3002\n\n\u9002\u914d\u5668\u987b\u5728\u8fb9\u754c\u628a\u5404 HTTP \u6808\u7684\u539f\u751f\u5f02\u5e38\u5f52\u4e00\u4e3a\u672c\u7c7b\uff1b``phase`` \u65e0\u6cd5\u5224\u522b\u65f6\u53d6\n``\"sent\"``\uff08fail-safe\uff1a\u5b81\u53ef\u4e0d\u5207\uff0c\u4e5f\u4e0d\u5192\u91cd\u590d\u63d0\u4ea4\u98ce\u9669\uff09\u3002"
+          },
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": true,
+          "is_imported": false,
+          "is_private": false,
+          "is_public": true,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "class",
+          "members": {
+            "__init__": {
+              "analysis": "static",
+              "decorators": [],
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": false,
+              "is_private": false,
+              "is_public": true,
+              "is_special": true,
+              "is_wildcard_exposed": false,
+              "kind": "function",
+              "name": "__init__",
+              "parameters": [
+                {
+                  "annotation": null,
+                  "default": null,
+                  "kind": "positional or keyword",
+                  "name": "self"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "str"
+                  },
+                  "default": null,
+                  "kind": "positional or keyword",
+                  "name": "message"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "str"
+                  },
+                  "default": "'sent'",
+                  "kind": "positional or keyword",
+                  "name": "phase"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "__init__",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "__init__",
+                      "name": "BaseException"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "positional or keyword",
+                  "name": "cause"
+                }
+              ],
+              "path": "wop_sdk.transports.TransportFailure.__init__",
+              "returns": null,
+              "runtime": true
+            },
+            "category": {
+              "analysis": "static",
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": false,
+              "is_private": false,
+              "is_public": true,
+              "is_special": false,
+              "is_wildcard_exposed": false,
+              "kind": "attribute",
+              "labels": [
+                "class-attribute",
+                "instance-attribute"
+              ],
+              "name": "category",
+              "path": "wop_sdk.transports.TransportFailure.category",
+              "runtime": true,
+              "value": "'system'"
+            },
+            "cause": {
+              "analysis": "static",
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": false,
+              "is_private": false,
+              "is_public": true,
+              "is_special": false,
+              "is_wildcard_exposed": false,
+              "kind": "attribute",
+              "labels": [
+                "instance-attribute"
+              ],
+              "name": "cause",
+              "path": "wop_sdk.transports.TransportFailure.cause",
+              "runtime": true,
+              "value": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "cause"
+              }
+            },
+            "phase": {
+              "analysis": "static",
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": false,
+              "is_private": false,
+              "is_public": true,
+              "is_special": false,
+              "is_wildcard_exposed": false,
+              "kind": "attribute",
+              "labels": [
+                "instance-attribute"
+              ],
+              "name": "phase",
+              "path": "wop_sdk.transports.TransportFailure.phase",
+              "runtime": true,
+              "value": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "phase"
+              }
+            }
+          },
+          "name": "TransportFailure",
+          "path": "wop_sdk.transports.TransportFailure",
+          "runtime": true
+        },
         "UrllibTransport": {
           "analysis": "static",
           "inherited": false,
@@ -9387,6 +9552,23 @@
           "path": "wop_sdk.transports.UrllibTransport",
           "runtime": true,
           "target_path": "wop_sdk.transports.urllib_transport.UrllibTransport"
+        },
+        "WopSdkError": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": false,
+          "kind": "alias",
+          "name": "WopSdkError",
+          "path": "wop_sdk.transports.WopSdkError",
+          "runtime": true,
+          "target_path": "wop_sdk.errors.WopSdkError"
         },
         "__all__": {
           "analysis": "static",
@@ -9411,7 +9593,9 @@
               "'HttpResponse'",
               "'MAX_RESPONSE_BYTES'",
               "'Transport'",
+              "'TransportFailure'",
               "'UrllibTransport'",
+              "'failover_candidates'",
               "'read_capped'",
               "'send_draft'"
             ]
@@ -9433,6 +9617,66 @@
           "path": "wop_sdk.transports.dataclass",
           "runtime": true,
           "target_path": "dataclasses.dataclass"
+        },
+        "failover_candidates": {
+          "analysis": "static",
+          "decorators": [],
+          "docstring": {
+            "parsed": [
+              {
+                "kind": "text",
+                "value": "Failover \u5019\u9009\u96c6\uff1a\u4e3b\u7f51\u5173\u56fa\u5b9a\u4f18\u5148 + \u5907\u7528\u6709\u5e8f\uff0c\u53bb\u91cd\u4fdd\u5e8f\uff08\u00a77.3\uff09\u3002"
+              }
+            ],
+            "value": "Failover \u5019\u9009\u96c6\uff1a\u4e3b\u7f51\u5173\u56fa\u5b9a\u4f18\u5148 + \u5907\u7528\u6709\u5e8f\uff0c\u53bb\u91cd\u4fdd\u5e8f\uff08\u00a77.3\uff09\u3002"
+          },
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": true,
+          "is_imported": false,
+          "is_private": false,
+          "is_public": true,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "function",
+          "name": "failover_candidates",
+          "parameters": [
+            {
+              "annotation": {
+                "cls": "ExprName",
+                "member": "failover_candidates",
+                "name": "str"
+              },
+              "default": null,
+              "kind": "positional or keyword",
+              "name": "primary"
+            },
+            {
+              "annotation": {
+                "cls": "ExprSubscript",
+                "left": {
+                  "cls": "ExprName",
+                  "member": "failover_candidates",
+                  "name": "Iterable"
+                },
+                "slice": {
+                  "cls": "ExprName",
+                  "member": "failover_candidates",
+                  "name": "str"
+                }
+              },
+              "default": null,
+              "kind": "positional or keyword",
+              "name": "backups"
+            }
+          ],
+          "path": "wop_sdk.transports.failover_candidates",
+          "returns": {
+            "cls": "ExprName",
+            "member": "failover_candidates",
+            "name": "list"
+          },
+          "runtime": true
         },
         "httpx_transport": {
           "analysis": "static",
@@ -9764,6 +10008,40 @@
               "path": "wop_sdk.transports.httpx_transport.Optional",
               "runtime": true,
               "target_path": "typing.Optional"
+            },
+            "TransportFailure": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "TransportFailure",
+              "path": "wop_sdk.transports.httpx_transport.TransportFailure",
+              "runtime": true,
+              "target_path": "wop_sdk.transports.TransportFailure"
+            },
+            "WopSdkError": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "WopSdkError",
+              "path": "wop_sdk.transports.httpx_transport.WopSdkError",
+              "runtime": true,
+              "target_path": "wop_sdk.errors.WopSdkError"
             },
             "read_capped": {
               "analysis": "static",
@@ -10168,6 +10446,40 @@
               "path": "wop_sdk.transports.requests_transport.RequestsTransport",
               "runtime": true
             },
+            "TransportFailure": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "TransportFailure",
+              "path": "wop_sdk.transports.requests_transport.TransportFailure",
+              "runtime": true,
+              "target_path": "wop_sdk.transports.TransportFailure"
+            },
+            "WopSdkError": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "WopSdkError",
+              "path": "wop_sdk.transports.requests_transport.WopSdkError",
+              "runtime": true,
+              "target_path": "wop_sdk.errors.WopSdkError"
+            },
             "read_capped": {
               "analysis": "static",
               "inherited": false,
@@ -10375,6 +10687,23 @@
               "runtime": true,
               "target_path": "typing.Optional"
             },
+            "TransportFailure": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "TransportFailure",
+              "path": "wop_sdk.transports.urllib_transport.TransportFailure",
+              "runtime": true,
+              "target_path": "wop_sdk.transports.TransportFailure"
+            },
             "UrllibTransport": {
               "analysis": "static",
               "bases": [],
@@ -10564,6 +10893,23 @@
               "path": "wop_sdk.transports.urllib_transport.read_capped",
               "runtime": true,
               "target_path": "wop_sdk.transports.read_capped"
+            },
+            "socket": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "socket",
+              "path": "wop_sdk.transports.urllib_transport.socket",
+              "runtime": true,
+              "target_path": "socket"
             },
             "urllib": {
               "analysis": "static",
