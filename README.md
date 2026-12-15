@@ -86,8 +86,8 @@ SDK 在签名前写入 `x-wop-sub-mch-id`，并自动纳入 `x-wop-sign` 的 sig
 - `NaN`、`±Inf`、循环引用与上列之外的类型没有忠实的 JSON 表示，按不可编码输入拒绝。
 
 普通类实例、`set`、循环引用等不可编码输入在签名与任何网络 IO 之前抛
-`ConfigurationError`。响应方向 `verify_response` / `verify_callback` 仍只接收原始
-`bytes` / `str`。
+`ConfigurationError`。空 body 与 `level="L2"` 组合构造即拒（L2 不加密空明文）。
+响应方向 `verify_response` / `verify_callback` 仍只接收原始 `bytes` / `str`。
 
 ## 密钥准备
 

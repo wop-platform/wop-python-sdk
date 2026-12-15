@@ -336,6 +336,9 @@ class TestRejectedBeforeSigningAndIo:
     def test_lone_surrogate_rejected(self, rsa_client, monkeypatch, sent):
         _assert_rejected(rsa_client, monkeypatch, sent, {"v": "a\ud800"}, "body JSON 编码失败")
 
+    def test_raw_text_with_lone_surrogate_rejected(self, rsa_client, monkeypatch, sent):
+        _assert_rejected(rsa_client, monkeypatch, sent, '{"v":"a\ud800"}', "body 文本不是合法 UTF-8")
+
     def test_wall_clock_out_of_range_rejected(self, rsa_client, monkeypatch, sent):
         body = {"v": datetime(9999, 12, 31, 23, 0, tzinfo=_UTC)}
         _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：.*超出可表示范围")

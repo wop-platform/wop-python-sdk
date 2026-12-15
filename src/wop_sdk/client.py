@@ -401,7 +401,10 @@ class WopClient:
         if isinstance(body, bytes):
             return body
         if isinstance(body, str):
-            return body.encode("utf-8")
+            try:
+                return body.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ConfigurationError(f"body 文本不是合法 UTF-8：{exc}") from exc
         is_dc = is_dataclass(body) and not isinstance(body, type)
         if not (is_dc or isinstance(body, (dict, list, tuple, Decimal, datetime, date))):
             raise ConfigurationError(

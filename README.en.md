@@ -98,8 +98,10 @@ Encoding rules (`wop-specs` appendix O6):
   form and are rejected as unencodable input.
 
 Plain class instances, `set`, circular references, and other unencodable inputs raise
-`ConfigurationError` before signing and before any network IO. The response direction
-(`verify_response` / `verify_callback`) still accepts raw `bytes` / `str` only.
+`ConfigurationError` before signing and before any network IO. An empty body combined
+with `level="L2"` is rejected at construction (L2 never encrypts empty plaintext). The
+response direction (`verify_response` / `verify_callback`) still accepts raw `bytes` /
+`str` only.
 
 ## Key Preparation
 
