@@ -49,9 +49,6 @@ from .suites import Suite, parse_suite
 
 Csprng = Callable[[int], bytes]
 
-# 请求 body 输入：bytes/str 为原文；dataclass 与 JSON 原生映射/序列按紧凑 UTF-8 JSON
-# 编码；其余对象由 _normalize_body 的白名单（dict/list/tuple）在运行时拒绝（不做任意对象兜底）。
-
 
 class _DataclassInstance(Protocol):
     __dataclass_fields__: ClassVar[dict[str, Any]]
@@ -347,8 +344,8 @@ class WopClient:
             if not plaintext:
                 raise ConfigurationError("L2 封装需要明文 body")
             wire, encrypt_header = seal_l2(self._suite, self._wrap_pub, plaintext, self._csprng)
-        elif body is not None:
-            wire = self._normalize_body(body) or None  # 空 bytes/str 与无 body 同义（D2）
+        else:
+            wire = self._normalize_body(body) or None
 
         headers: Dict[str, str] = {
             "x-wop-appkey": self._config.app_key,
@@ -398,7 +395,7 @@ class WopClient:
     @staticmethod
     def _normalize_body(body: Optional[BodyInput]) -> bytes:
         if body is None:
-            raise ConfigurationError("L2 封装需要明文 body")
+            return b""
         if isinstance(body, bytes):
             return body
         if isinstance(body, str):
