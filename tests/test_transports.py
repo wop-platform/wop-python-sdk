@@ -3,6 +3,7 @@
 httpx/requests peer 适配器（fake 模块注入）、未装依赖时的清晰报错、
 11MB 响应体上限（边界可过 / 越界即拒 / 流式中断）。"""
 import io
+import socket
 import sys
 import types
 import urllib.error
@@ -16,11 +17,17 @@ from wop_sdk.transports import (
     MAX_RESPONSE_BYTES,
     _READ_CHUNK,
     HttpResponse,
+    TransportFailure,
     UrllibTransport,
     send_draft,
 )
 from wop_sdk.transports.httpx_transport import HttpxTransport
 from wop_sdk.transports.requests_transport import RequestsTransport
+
+
+def _named_exc(name):
+    """动态异常类型（按 __name__ 匹配归一化判据，避免依赖 peer 真库）。"""
+    return type(name, (Exception,), {})()
 
 
 class TestSendDraft:
@@ -316,3 +323,144 @@ class TestRequestsTransportLimit:
         assert response.closed  # 越界中断也释放连接
         assert (reads["count"] - 1) * _READ_CHUNK <= MAX_RESPONSE_BYTES
         assert reads["count"] * _READ_CHUNK > MAX_RESPONSE_BYTES
+
+
+# ---------------- 传输阶段归一化（§7.3/K4） ----------------
+# PR 新增 phase 分类代码的覆盖：各适配器把原生异常按 pre-send("connect") /
+# 已发出("sent") 归一为 TransportFailure。
+
+class TestUrllibPhaseClassification:
+    def _send_raising(self, exc):
+        with mock.patch("urllib.request.urlopen", side_effect=exc):
+            with pytest.raises(TransportFailure) as ei:
+                UrllibTransport().send("POST", "https://gw/p", {}, None)
+        return ei.value
+
+    def test_connection_refused_is_connect(self):
+        err = urllib.error.URLError(ConnectionRefusedError())
+        assert self._send_raising(err).phase == "connect"
+
+    def test_gaierror_is_connect(self):
+        err = urllib.error.URLError(socket.gaierror())
+        assert self._send_raising(err).phase == "connect"
+
+    def test_enetunreach_ehostunreach_are_connect(self):
+        for errno in (101, 113):
+            err = urllib.error.URLError(OSError(errno, "unreachable"))
+            assert self._send_raising(err).phase == "connect"
+
+    def test_other_oserror_is_sent(self):
+        err = urllib.error.URLError(OSError(111, "something else"))
+        assert self._send_raising(err).phase == "sent"
+
+    def test_timeout_is_sent(self):
+        err = urllib.error.URLError(socket.timeout("read timed out"))
+        assert self._send_raising(err).phase == "sent"
+
+    def test_read_timeout_wired_to_sent(self):
+        # 读超时经 urlopen 直接抛（非 URLError 包装）→ 单独 except 分支，phase=sent
+        with mock.patch("urllib.request.urlopen", side_effect=socket.timeout()):
+            with pytest.raises(TransportFailure) as ei:
+                UrllibTransport().send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"
+
+
+class TestHttpxTransportPhase:
+    def test_connect_error_is_connect(self, monkeypatch):
+        fake_mod = types.ModuleType("httpx")
+        fake_mod.Client = lambda: _FailingHttpx(_named_exc("ConnectError"))
+        monkeypatch.setitem(sys.modules, "httpx", fake_mod)
+        with pytest.raises(TransportFailure) as ei:
+            HttpxTransport().send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_connect_timeout_is_connect(self, monkeypatch):
+        fake_mod = types.ModuleType("httpx")
+        fake_mod.Client = lambda: _FailingHttpx(_named_exc("ConnectTimeout"))
+        monkeypatch.setitem(sys.modules, "httpx", fake_mod)
+        with pytest.raises(TransportFailure) as ei:
+            HttpxTransport().send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_other_exception_is_sent(self, monkeypatch):
+        fake_mod = types.ModuleType("httpx")
+        fake_mod.Client = lambda: _FailingHttpx(_named_exc("ReadTimeout"))
+        monkeypatch.setitem(sys.modules, "httpx", fake_mod)
+        with pytest.raises(TransportFailure) as ei:
+            HttpxTransport().send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"
+
+    def test_sdk_error_pass_through(self, monkeypatch):
+        fake_mod = types.ModuleType("httpx")
+        fake_mod.Client = lambda: _FailingHttpx(ProtocolFormatError("越界"), call_stage="stream")
+        monkeypatch.setitem(sys.modules, "httpx", fake_mod)
+        with pytest.raises(ProtocolFormatError):
+            HttpxTransport().send("GET", "https://gw/p", {}, None)
+
+
+class TestRequestsTransportPhase:
+    def _transport(self, monkeypatch, exc):
+        fake_mod = types.ModuleType("requests")
+        fake_mod.Session = lambda: _FailingRequests(exc)
+        monkeypatch.setitem(sys.modules, "requests", fake_mod)
+        return RequestsTransport()
+
+    def test_connect_timeout_is_connect(self, monkeypatch):
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, _named_exc("ConnectTimeout")).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_proxy_error_is_connect(self, monkeypatch):
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, _named_exc("ProxyError")).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_connection_error_is_sent(self, monkeypatch):
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, _named_exc("ConnectionError")).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"
+
+    def test_read_timeout_is_sent(self, monkeypatch):
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, _named_exc("ReadTimeout")).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"
+
+    def test_sdk_error_pass_through(self, monkeypatch):
+        with pytest.raises(ProtocolFormatError):
+            self._transport(monkeypatch, ProtocolFormatError("越界")).send("GET", "https://gw/p", {}, None)
+
+
+class _FailingHttpx:
+    def __init__(self, exc, call_stage="stream_context"):
+        self._exc = exc
+        self._stage = call_stage
+
+    def close(self):
+        pass
+
+    def stream(self, method, url, headers=None, content=None):
+        if self._stage == "stream":
+            raise self._exc
+        return _RaisingContext(self._exc)
+
+
+class _RaisingContext:
+    def __init__(self, exc):
+        self._exc = exc
+
+    def __enter__(self):
+        raise self._exc
+
+    def __exit__(self, *exc_info):
+        return False
+
+
+class _FailingRequests:
+    def __init__(self, exc):
+        self._exc = exc
+
+    def close(self):
+        pass
+
+    def request(self, method, url, headers=None, data=None, stream=False):
+        raise self._exc
