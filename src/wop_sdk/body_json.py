@@ -3,7 +3,8 @@
 
 - 十进制（``Decimal``）输出原 digits、不带指数；float 保持 ``float.__repr__`` 最短往返表示（O6.1 / O6.2）；
 - ``datetime`` / ``date`` 输出 ``yyyy-MM-dd HH:mm:ss[.SSS]`` / ``yyyy-MM-dd``，带时区的值先换算到 +08:00 墙钟（O6.4）；
-- 无忠实 JSON 表示的值（NaN / ±Inf、其余类型、不支持的键类型、循环引用）抛 ValueError / TypeError（O6.3 / O6.5）。
+- 数值上界：``Decimal`` 指数绝对值 ≤ 9999、``int`` 十进制位数 ≤ 4300，超出与其余无忠实表示的值（NaN / ±Inf、
+  不支持的类型或键、循环引用）一并抛 ValueError / TypeError（O6.3 / O6.5）。
 
 JSON 兼容值（None / bool / int / float / str / dict / list / tuple）的输出与
 ``json.dumps(value, separators=(",", ":"), ensure_ascii=False)`` 逐字符一致。
@@ -15,6 +16,10 @@ from json.encoder import encode_basestring
 from typing import Any, List, Optional, Set, Tuple
 
 _PLATFORM_TZ = timezone(timedelta(hours=8))
+_DECIMAL_EXPONENT_LIMIT = 9999  # 与 Java 侧 Jackson 平铺 BigDecimal 的 scale 上界一致
+# 与 10 ** 4300 直接比较，不用 bit_length 阈值：4300 位与 4301 位整数的 bit_length 区间重叠。
+# 上限取 CPython 新版本 int→str 的默认位数上限，各 Python 版本判定一致
+_INT_DIGIT_LIMIT = 10 ** 4300
 
 
 def dumps(value: Any) -> str:
@@ -66,6 +71,8 @@ def _scalar(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
+        if abs(value) >= _INT_DIGIT_LIMIT:
+            raise ValueError(f"整数超过 4300 位，无法编码为 JSON（bit_length={value.bit_length()}）")
         return int.__repr__(value)
     if isinstance(value, float):
         if not math.isfinite(value):
@@ -74,6 +81,9 @@ def _scalar(value: Any) -> str:
     if isinstance(value, Decimal):
         if not value.is_finite():
             raise ValueError(f"非有限数值无法编码为 JSON：{value}")
+        exponent = value.as_tuple().exponent
+        if abs(exponent) > _DECIMAL_EXPONENT_LIMIT:
+            raise ValueError(f"Decimal 指数超出 ±{_DECIMAL_EXPONENT_LIMIT}，无法编码为 JSON：{value}")
         return format(value, "f")
     if isinstance(value, datetime):
         return encode_basestring(_datetime_text(value))

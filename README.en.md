@@ -94,6 +94,8 @@ Encoding rules (`wop-specs` appendix O6):
 - `datetime` → `yyyy-MM-dd HH:mm:ss`; `.SSS` is appended when the sub-second part is
   non-zero (finer digits are truncated). Values with a time zone are converted to UTC+8;
   values without one are printed as is. `date` → `yyyy-MM-dd`;
+- SDK numeric bounds: a `Decimal` whose exponent magnitude exceeds 9999 and an `int` with more than
+  4300 digits are rejected too (the expanded length is decided by the input);
 - `NaN`, `±Inf`, circular references, and types not listed above have no faithful JSON
   form and are rejected as unencodable input.
 

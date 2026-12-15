@@ -413,7 +413,7 @@ class WopClient:
         try:
             value: object = asdict(body) if is_dc else body
             return body_json.dumps(value).encode("utf-8")
-        except (TypeError, ValueError, RecursionError) as exc:
+        except (TypeError, ValueError, RecursionError, MemoryError, OverflowError) as exc:
             raise ConfigurationError(f"body JSON 编码失败：{exc}") from exc
 
     # ---------- 入向 ----------

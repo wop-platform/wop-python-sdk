@@ -83,6 +83,7 @@ SDK 在签名前写入 `x-wop-sub-mch-id`，并自动纳入 `x-wop-sign` 的 sig
 - `float` 保持最短往返表示，SDK 不改写；
 - `datetime` → `yyyy-MM-dd HH:mm:ss`，亚秒非零时追加 `.SSS`（更细部分截断）。带时区的值换算到
   UTC+8，不带时区的值原样输出；`date` → `yyyy-MM-dd`；
+- SDK 数值上界：`Decimal` 指数绝对值超过 9999、`int` 超过 4300 位同样拒绝（平铺展开的长度由输入决定）；
 - `NaN`、`±Inf`、循环引用与上列之外的类型没有忠实的 JSON 表示，按不可编码输入拒绝。
 
 普通类实例、`set`、循环引用等不可编码输入在签名与任何网络 IO 之前抛

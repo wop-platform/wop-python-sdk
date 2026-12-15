@@ -7,9 +7,11 @@ import json
 import math
 import sys
 import threading
+from collections import OrderedDict, defaultdict, namedtuple
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 
@@ -46,6 +48,19 @@ class _Str(str):
 class _NoOffset(tzinfo):
     def utcoffset(self, dt):
         return None
+
+
+class _NoExpandDecimal(Decimal):
+    """一被平铺展开（format(value, "f")）就失败：指数越界的 Decimal 不得走到展开这一步。"""
+
+    def __format__(self, format_spec):
+        if format_spec == "f":
+            raise AssertionError("Decimal 被平铺展开")
+        return super().__format__(format_spec)
+
+
+_Pair = namedtuple("_Pair", "first second")
+_INT_DIGIT_LIMIT = 10 ** 4300
 
 
 class _SpyTransport:
@@ -161,6 +176,10 @@ _JSON_COMPATIBLE = {
     "mixed-keys": {"s": "str", 2: "int", 1.5: "float", True: "bool", None: "null"},
     "coerced-duplicate-keys": {1: "a", "1": "b"},
     "subclass-scalars": [_Str("sub"), _Kind.B, 2],
+    "ordered-dict": OrderedDict([("b", 1), ("a", 2)]),
+    "default-dict": defaultdict(int, {"a": 1}),
+    "namedtuple": _Pair(1, "二"),
+    "int-enum-key": {_Kind.B: "value"},
     "empty-containers": [{}, [], (), {"a": {}}, [[]]],
     "nested": {"a": [1, (2, {"b": [3, (4, {"c": None})]})], "d": {"e": [[[]]]}},
     "shared-reference": [_SHARED, {"again": _SHARED}],
@@ -244,6 +263,51 @@ class TestDateTimeWallClock:
         assert _wire(rsa_client, value) == wire
 
 
+class TestNumericBounds:
+    """数值规模上界：Decimal 指数绝对值 ≤ 9999，int 十进制位数 ≤ 4300。"""
+
+    @pytest.mark.parametrize(
+        ("text", "wire"),
+        [
+            pytest.param("1E+9999", b'{"v":1' + b"0" * 9999 + b"}", id="exp+9999"),
+            pytest.param("1E-9999", b'{"v":0.' + b"0" * 9998 + b"1}", id="exp-9999"),
+        ],
+    )
+    def test_decimal_exponent_at_bound_encodes(self, rsa_client, text, wire):
+        assert _wire(rsa_client, Decimal(text)) == wire
+
+    @pytest.mark.parametrize(
+        "text", ["1E+10000", "1E-10000", "1E+1000000", "1E+1000000000", "0E+10000"], ids=repr
+    )
+    def test_decimal_exponent_over_bound_rejected_without_expansion(self, rsa_client, monkeypatch, sent, text):
+        body = {"v": _NoExpandDecimal(text)}
+        _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：Decimal 指数")
+
+    @pytest.mark.parametrize("text", ["1E+10000", "1E-10000", "1E+1000000", "0E+10000"], ids=repr)
+    def test_decimal_exponent_over_bound_rejected(self, rsa_client, monkeypatch, sent, text):
+        value = Decimal(text)
+        for body in (value, {"v": value}):
+            _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：Decimal 指数")
+
+    def test_integer_at_digit_bound_encodes(self, rsa_client):
+        limit = _INT_DIGIT_LIMIT - 1
+        assert _wire(rsa_client, limit) == b'{"v":' + b"9" * 4300 + b"}"
+        assert _wire(rsa_client, -limit) == b'{"v":-' + b"9" * 4300 + b"}"
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            pytest.param(_INT_DIGIT_LIMIT, id="4301-digits"),
+            pytest.param(-_INT_DIGIT_LIMIT, id="negative-4301-digits"),
+            pytest.param(10 ** 4301, id="4302-digits"),
+            pytest.param(-(10 ** 4301), id="negative-4302-digits"),
+        ],
+    )
+    def test_integer_over_digit_bound_rejected(self, rsa_client, monkeypatch, sent, value):
+        for body in ({"v": value}, {value: "key"}):
+            _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：整数超过 4300 位")
+
+
 class TestValueForms:
     def test_dataclass_fields_keep_declared_types(self, rsa_client):
         refund = _Refund(
@@ -277,6 +341,18 @@ class TestValueForms:
         shared = [Decimal("1.10")]
         draft = rsa_client.build_request("POST", PATH, [shared, {"again": shared}])
         assert draft.wire_body == b'[[1.10],{"again":[1.10]}]'
+
+    @pytest.mark.parametrize(
+        ("value", "wire"),
+        [
+            pytest.param(OrderedDict([("b", 1), ("a", 2)]), b'{"v":{"b":1,"a":2}}', id="ordered-dict"),
+            pytest.param(defaultdict(int, {"a": 1}), b'{"v":{"a":1}}', id="default-dict"),
+            pytest.param(_Pair(1, "二"), '{"v":[1,"二"]}'.encode(), id="namedtuple"),
+            pytest.param({"k": _Kind.B, "2": _Kind.A}, b'{"v":{"k":2,"2":1}}', id="int-enum-value-and-key"),
+        ],
+    )
+    def test_container_subclasses_keep_wire_bytes(self, rsa_client, value, wire):
+        assert _wire(rsa_client, value) == wire
 
 
 class TestRejectedBeforeSigningAndIo:
@@ -342,3 +418,13 @@ class TestRejectedBeforeSigningAndIo:
     def test_wall_clock_out_of_range_rejected(self, rsa_client, monkeypatch, sent):
         body = {"v": datetime(9999, 12, 31, 23, 0, tzinfo=_UTC)}
         _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：.*超出可表示范围")
+
+    def test_dataclass_inside_container_rejected(self, rsa_client, monkeypatch, sent):
+        refund = _Refund(Decimal("1.10"), datetime(2026, 12, 15), date(2026, 12, 15))
+        for body in ({"refund": refund}, [refund], (refund,), {"x": [refund]}):
+            _assert_rejected(rsa_client, monkeypatch, sent, body, "body JSON 编码失败：Object of type _Refund")
+
+    @pytest.mark.parametrize("error_cls", [MemoryError, OverflowError])
+    def test_encoder_resource_error_rejected(self, rsa_client, monkeypatch, sent, error_cls):
+        monkeypatch.setattr(body_json, "dumps", Mock(side_effect=error_cls()))
+        _assert_rejected(rsa_client, monkeypatch, sent, {"v": 1}, "body JSON 编码失败")
