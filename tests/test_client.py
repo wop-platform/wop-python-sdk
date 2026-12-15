@@ -283,7 +283,7 @@ class TestBodyInput:
         for body in (object(), cyclic, _LockedOrder(order_id=1, lock=threading.Lock())):
             with pytest.raises(ConfigurationError, match="body"):
                 rsa_client.build_request("POST", PATH, body)
-        assert sign_calls == []
+        assert not sign_calls
 
     def test_non_deepcopyable_dataclass_field_rejected(self, rsa_client):
         with pytest.raises(ConfigurationError, match="body JSON 编码失败") as exc:
