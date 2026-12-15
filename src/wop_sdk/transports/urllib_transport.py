@@ -70,7 +70,7 @@ class UrllibTransport:
             )
         except urllib.error.URLError as exc:
             raise TransportFailure(
-                "请求发送失败：%s" % (getattr(exc, "reason", exc),),
+                f"请求发送失败：{getattr(exc, 'reason', exc)}",
                 phase=_classify_urllib_error(exc),
                 cause=exc,
             ) from exc
