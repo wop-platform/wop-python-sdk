@@ -350,7 +350,9 @@ class TestUrllibPhaseClassification:
             assert self._send_raising(err).phase == "connect"
 
     def test_other_oserror_is_sent(self):
-        err = urllib.error.URLError(OSError(111, "something else"))
+        # errno 32（EPIPE）不在 pre-send 白名单 → sent；
+        # 不能用 111：ECONNREFUSED 属连接失败，分类器正确判 connect
+        err = urllib.error.URLError(OSError(32, "broken pipe"))
         assert self._send_raising(err).phase == "sent"
 
     def test_timeout_is_sent(self):
