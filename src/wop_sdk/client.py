@@ -249,21 +249,18 @@ class WopClient:
         else:
             transport = discover_transport()
             # 默认发现出的适配器接线 httpClient 超时；显式注入的 transport 不改写。
-            # peer 适配器按需导入，未安装时不应因构造路径而 ImportError。
-            timeout = sdk_config.http_client
-            name = type(transport).__name__
-            if name == "UrllibTransport":
-                transport = UrllibTransport(timeout_ms=timeout.read_timeout)
-            elif name == "HttpxTransport":
-                from .transports.httpx_transport import HttpxTransport
+            from .transports.httpx_transport import HttpxTransport
+            from .transports.requests_transport import RequestsTransport
 
+            timeout = sdk_config.http_client
+            if isinstance(transport, UrllibTransport):
+                transport = UrllibTransport(timeout_ms=timeout.read_timeout)
+            elif isinstance(transport, HttpxTransport):
                 transport = HttpxTransport(
                     connect_timeout_ms=timeout.connect_timeout,
                     read_timeout_ms=timeout.read_timeout,
                 )
-            elif name == "RequestsTransport":
-                from .transports.requests_transport import RequestsTransport
-
+            elif isinstance(transport, RequestsTransport):
                 transport = RequestsTransport(
                     connect_timeout_ms=timeout.connect_timeout,
                     read_timeout_ms=timeout.read_timeout,
@@ -517,15 +514,17 @@ class WopClient:
         重试不改变签名语义。读超时（body 已发出）、HTTP 状态码、协议类错误
         一律不重试——非幂等 POST 重复提交风险。
 
-        未配备用网关时不接管地址、直接单次投递：此路径不发生 Failover，
-        底层异常原样上抛（与 Java/Go/PHP/.NET 一致，不包装成 K22 消息）。
+        未配备用网关时单候选显式下发该地址：不重试、底层异常原样上抛（不包装成
+        K22 消息）。
         """
         # 函数内 import：transports 反向依赖本模块的 RequestDraft，模块级会成环
         from .transports import TransportFailure, failover_candidates, send_draft
 
         sdk_config = self._sdk_config
         candidates = failover_candidates(sdk_config.server_root, sdk_config.backup_server_roots)
-        if len(candidates) <= 1:
+        if not candidates:
+            raise ConfigurationError("网关地址缺失：候选集为空")
+        if len(candidates) == 1:
             return send_draft(self._transport, candidates[0], draft)
         max_retry = sdk_config.http_client.max_retry_count
         max_attempts = 1 + min(max_retry, max(0, len(candidates) - 1))

@@ -4,7 +4,7 @@ import pytest
 
 from wop_sdk.client import WopClient
 from wop_sdk.config._models import HttpClientSettings, WopSdkConfig
-from wop_sdk.errors import ConfigurationError
+from wop_sdk.errors import ConfigurationError, WopGatewayResponseError
 from wop_sdk.transports import HttpResponse, TransportFailure, failover_candidates
 
 RSA_REQ = "WOP-RSA3072-SHA256"
@@ -27,6 +27,8 @@ class ScriptedTransport:
         self._index += 1
         if step == "ok":
             return HttpResponse(200, {}, b"")
+        if isinstance(step, HttpResponse):
+            return step  # 非 2xx 响应也按投递结果返回，模拟真实传输
         raise step
 
 
@@ -135,6 +137,17 @@ def test_signed_headers_identical_across_candidates(vec_keys):
 
 
 # ---------------- 不可重试（K4） ----------------
+
+
+def test_http_500_is_not_retried(vec_keys):
+    """任何 HTTP 状态码都不可重试：首台 500 直接上抛，不切备用。"""
+    transport = ScriptedTransport([HttpResponse(500, {}, b"boom")])
+
+    with pytest.raises(WopGatewayResponseError) as exc:
+        WopClient.from_config(_config(vec_keys, transport)).execute("POST", "/v1/order", b'{"a":1}')
+
+    assert len(transport.urls) == 1
+    assert exc.value.category == "system"
 
 
 def test_read_timeout_is_not_retried(vec_keys):
@@ -281,19 +294,21 @@ def test_backup_candidate_drops_caller_host_header(vec_keys):
                 raise connect_failure()
             return HttpResponse(200, {}, b"")
 
-    WopClient.from_config(_config(vec_keys, Recorder())).build_request  # noqa: B018 —— 存在性
     client = WopClient.from_config(_config(vec_keys, Recorder()))
     draft = client.build_request(
-        "POST", "/v1/order", b'{"a":1}', expired_seconds=1800, extra_headers={"Host": "primary.example.com"}
+        "POST",
+        "/v1/order",
+        b'{"a":1}',
+        expired_seconds=1800,
+        extra_headers={"Host": "primary.example.com"},
     )
-    assert draft.headers.get("host") == "primary.example.com"
-    from wop_sdk.client import _without_host_header
+    client._send_with_failover(draft)
 
-    stripped = _without_host_header(draft)
-    assert "host" not in stripped.headers
-    # 其余头与字段原样保留
-    assert stripped.method == draft.method and stripped.path == draft.path
-    assert stripped.wire_body == draft.wire_body and stripped.level == draft.level
+    assert len(seen) == 2
+    # 首投打主网关且保留调用方 Host；切备用后 URL 为备用地址且 Host 已剥离
+    assert seen[0] == (PRIMARY + "/v1/order", {**seen[0][1], "host": "primary.example.com"})
+    assert seen[1][0] == BACKUP1 + "/v1/order"
+    assert "host" not in seen[1][1]
 
 
 def test_without_host_header_returns_self_when_absent(vec_keys):
@@ -308,3 +323,34 @@ def test_max_retry_count_must_be_integer(vec_keys):
     """小数上限会让整数计数器多放行一次尝试（1.5 → 试 3 台）。"""
     with pytest.raises(ConfigurationError):
         _config(vec_keys, ScriptedTransport(["ok"]), max_retry_count=1.5)
+
+
+def test_max_retry_count_negative_rejected(vec_keys):
+    """负数上限在构造期即拒（§7.3：maxRetryCount 须为非负整数）。"""
+    with pytest.raises(ConfigurationError):
+        _config(vec_keys, ScriptedTransport(["ok"]), max_retry_count=-1)
+
+
+def test_max_retry_count_none_and_str_rejected(vec_keys):
+    """类型检查先于数值比较：None/"3" 抛 ConfigurationError 而非 TypeError。"""
+    for bad in (None, "3"):
+        with pytest.raises(ConfigurationError):
+            _config(vec_keys, ScriptedTransport(["ok"]), max_retry_count=bad)
+
+
+def test_empty_candidates_raises_configuration_error(vec_keys):
+    """直接构造空 server_root：候选集为空抛 ConfigurationError 而非 IndexError。"""
+    config = WopSdkConfig(
+        app_key="app_001",
+        suite=RSA_REQ,
+        merchant_private_key=vec_keys["rsa3072"]["privatePkcs8B64"],
+        platform_public_key=vec_keys["rsa3072"]["publicSpkiB64"],
+        server_root="",
+        backup_server_roots=(),
+        transport=ScriptedTransport(["ok"]),
+    )
+    client = WopClient.from_config(config)
+
+    with pytest.raises(ConfigurationError, match="候选集为空"):
+        client._send_with_failover(client.build_request("POST", "/v1/order", b'{"a":1}'))
+    assert client._transport.urls == []
