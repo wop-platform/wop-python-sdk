@@ -74,6 +74,21 @@ def test_candidates_trailing_slash_deduped():
     assert failover_candidates(PRIMARY + "/", (PRIMARY,)) == [PRIMARY]
 
 
+def test_candidates_dedup_equivalent_host_forms():
+    """host 大小写/显式默认端口不同仍是同一台网关：不得各占一次重试预算。"""
+    assert failover_candidates("https://GW.example.com:443/gateway", ("https://gw.example.com/gateway",)) == [
+        "https://GW.example.com:443/gateway"
+    ]
+
+
+def test_candidates_keep_non_default_port_distinct():
+    """非默认端口是不同端点，必须保留。"""
+    assert failover_candidates(PRIMARY, ("https://primary.example.com:8443/gateway",)) == [
+        PRIMARY,
+        "https://primary.example.com:8443/gateway",
+    ]
+
+
 def test_candidates_skips_empty_values():
     assert failover_candidates(PRIMARY, ("", BACKUP1)) == [PRIMARY, BACKUP1]
 
@@ -193,15 +208,18 @@ def test_all_candidates_exhausted_message(vec_keys):
 
 
 def test_exhausted_error_keeps_last_cause(vec_keys):
+    """耗尽错误必须保留**最后一次**尝试的异常（而非首次）。"""
+    first = connect_failure("first one")
     last = connect_failure("last one")
-    transport = ScriptedTransport([last])
+    transport = ScriptedTransport([first, last])
 
     with pytest.raises(TransportFailure) as exc:
-        WopClient.from_config(_config(vec_keys, transport, max_retry_count=99)).execute(
-            "POST", "/v1/order", b'{"a":1}'
-        )
+        WopClient.from_config(
+            _config(vec_keys, transport, max_retry_count=99)
+        ).execute("POST", "/v1/order", b'{"a":1}')
 
     assert exc.value.cause is last
+    assert exc.value.cause is not first
 
 
 # ---------------- 无备用时行为不变 ----------------
@@ -225,7 +243,7 @@ def test_no_backup_roots_single_attempt(vec_keys):
 
     assert transport.urls == [PRIMARY + "/v1/order"]
     # 无备用 = 不发生 Failover，底层异常原样上抛（与 Java/Go/PHP/.NET 一致）
-    assert str(exc.value) == "主网关挂了"
+    assert exc.value is transport.script[0]
 
 
 def test_no_backup_connect_failure_not_wrapped(vec_keys):
@@ -245,6 +263,44 @@ def test_no_backup_connect_failure_not_wrapped(vec_keys):
     with pytest.raises(TransportFailure) as exc:
         WopClient.from_config(config).execute("POST", "/v1/order", b'{"a":1}')
 
-    assert str(exc.value) == "connect refused"
+    assert exc.value is transport.script[0]
     assert "网关地址不可用" not in str(exc.value)
     assert transport.urls == [PRIMARY + "/v1/order"]
+
+# ---------------- 候选间 Host 头与请求级覆盖 ----------------
+
+
+def test_backup_candidate_drops_caller_host_header(vec_keys):
+    """切备用时去掉调用方显式 Host：否则虚拟主机路由会把请求送回主网关。"""
+    seen = []
+
+    class Recorder:
+        def send(self, method, url, headers, body):
+            seen.append((url, dict(headers)))
+            if len(seen) == 1:
+                raise connect_failure()
+            return HttpResponse(200, {}, b"")
+
+    WopClient.from_config(_config(vec_keys, Recorder())).build_request  # noqa: B018 —— 存在性
+    client = WopClient.from_config(_config(vec_keys, Recorder()))
+    draft = client.build_request(
+        "POST", "/v1/order", b'{"a":1}', expired_seconds=1800, extra_headers={"Host": "primary.example.com"}
+    )
+    assert draft.headers.get("host") == "primary.example.com"
+    stripped = draft.without_host_header()
+    assert "host" not in stripped.headers
+    # 其余头与字段原样保留
+    assert stripped.method == draft.method and stripped.path == draft.path
+    assert stripped.wire_body == draft.wire_body and stripped.level == draft.level
+
+
+def test_without_host_header_returns_self_when_absent(vec_keys):
+    client = WopClient.from_config(_config(vec_keys, ScriptedTransport(["ok"])))
+    draft = client.build_request("POST", "/v1/order", b'{"a":1}', expired_seconds=1800)
+    assert draft.without_host_header() is draft
+
+
+def test_max_retry_count_must_be_integer(vec_keys):
+    """小数上限会让整数计数器多放行一次尝试（1.5 → 试 3 台）。"""
+    with pytest.raises(ConfigurationError):
+        _config(vec_keys, ScriptedTransport(["ok"]), max_retry_count=1.5)

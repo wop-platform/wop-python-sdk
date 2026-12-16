@@ -2,6 +2,7 @@
 """传输层测试：Transport 协议、urllib 适配器（monkeypatch urlopen）、
 httpx/requests peer 适配器（fake 模块注入）、未装依赖时的清晰报错、
 11MB 响应体上限（边界可过 / 越界即拒 / 流式中断）。"""
+import errno
 import io
 import socket
 import sys
@@ -80,7 +81,7 @@ def _ok_response(status=200, body=b'{"ok":1}', headers=None):
 class TestUrllibTransport:
     def test_success(self):
         resp_obj = _ok_response(200, b'{"ok":1}', {"Content-Type": "application/json", "X-Wop-Sign": "sig"})
-        with mock.patch("urllib.request.urlopen", return_value=resp_obj):
+        with mock.patch("wop_sdk.transports.urllib_transport._open", return_value=resp_obj):
             resp = UrllibTransport().send("POST", "https://gw/p", {"a": "b"}, b"body")
         assert resp.status == 200
         assert resp.body == b'{"ok":1}'
@@ -90,7 +91,7 @@ class TestUrllibTransport:
         err = urllib.error.HTTPError(
             "url", 404, "Not Found", hdrs={"X-E": "1"}, fp=io.BytesIO(b'{"err":1}')
         )
-        with mock.patch("urllib.request.urlopen", side_effect=err):
+        with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=err):
             resp = UrllibTransport().send("GET", "https://gw/p", {}, None)
         assert resp.status == 404
         assert resp.body == b'{"err":1}'
@@ -98,18 +99,18 @@ class TestUrllibTransport:
 
     def test_request_headers_and_body_applied(self):
         resp_obj = _ok_response()
-        with mock.patch("urllib.request.urlopen", return_value=resp_obj) as urlopen:
+        with mock.patch("wop_sdk.transports.urllib_transport._open", return_value=resp_obj) as opened:
             UrllibTransport().send("POST", "https://gw/p", {"x-wop-appkey": "ak"}, b"b")
-        req = urlopen.call_args[0][0]
+        req = opened.call_args[0][0]
         assert req.get_header("X-wop-appkey") == "ak"
         assert req.data == b"b"
 
     def test_timeout_wired_to_urlopen(self):
         # 评审修复项：urlopen 无 timeout 可无限挂起——显式毫秒入参换算秒传 urlopen
         resp_obj = _ok_response()
-        with mock.patch("urllib.request.urlopen", return_value=resp_obj) as urlopen:
+        with mock.patch("wop_sdk.transports.urllib_transport._open", return_value=resp_obj) as opened:
             UrllibTransport(timeout_ms=2500).send("GET", "https://gw/p", {}, None)
-        assert urlopen.call_args.kwargs["timeout"] == 2.5
+        assert opened.call_args[0][1] == 2.5  # _open(req, timeout_s)
         # 未配置时缺省 = 配置模型 readTimeoutMs 默认值（30s）
         from wop_sdk.config import HttpClientSettings
 
@@ -144,7 +145,7 @@ class TestUrllibTransportLimit:
         # 恰 11MB：等于上限不算越界
         resp_obj = _ok_response(200, b"", {})
         resp_obj.read.side_effect = _UrllibLimit._sized_read(MAX_RESPONSE_BYTES)
-        with mock.patch("urllib.request.urlopen", return_value=resp_obj):
+        with mock.patch("wop_sdk.transports.urllib_transport._open", return_value=resp_obj):
             resp = UrllibTransport().send("GET", "https://gw/p", {}, None)
         assert len(resp.body) == MAX_RESPONSE_BYTES
 
@@ -152,7 +153,7 @@ class TestUrllibTransportLimit:
         reads = {"count": 0}
         resp_obj = _ok_response(200, b"", {})
         resp_obj.read.side_effect = _UrllibLimit._endless_read(reads)
-        with mock.patch("urllib.request.urlopen", return_value=resp_obj):
+        with mock.patch("wop_sdk.transports.urllib_transport._open", return_value=resp_obj):
             with pytest.raises(ProtocolFormatError):
                 UrllibTransport().send("GET", "https://gw/p", {}, None)
         # 无限流也能返回 → 读取中流式计数生效；恰在累计首次越界的 chunk 处中断
@@ -186,7 +187,7 @@ class _FakeHttpx:
     def close(self):
         pass
 
-    def stream(self, method, url, headers=None, content=None):
+    def stream(self, method, url, headers=None, content=None, **kwargs):
         self.calls.append((method, url, headers, content))
         return _FakeHttpxStream()
 
@@ -195,7 +196,7 @@ class TestHttpxTransport:
     def test_send(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
         fake_client = _FakeHttpx()
-        fake_mod.Client = lambda: fake_client
+        fake_mod.Client = lambda **kwargs: fake_client
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with HttpxTransport() as t:
             resp = t.send("POST", "https://gw/p", {"h": "1"}, b"body")
@@ -219,7 +220,7 @@ class TestHttpxTransportLimit:
 
         stream.iter_bytes = iter_bytes
         fake_client.stream = lambda *a, **k: stream
-        fake_mod.Client = lambda: fake_client
+        fake_mod.Client = lambda **kwargs: fake_client
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         return HttpxTransport()
 
@@ -268,9 +269,10 @@ class _FakeRequests:
     def close(self):
         pass
 
-    def request(self, method, url, headers=None, data=None, stream=False):
+    def request(self, method, url, headers=None, data=None, stream=False, **kwargs):
         self.calls.append((method, url, headers, data))
         self.stream_flags.append(stream)
+        self.request_kwargs = kwargs
         return self._response
 
 
@@ -331,7 +333,7 @@ class TestRequestsTransportLimit:
 
 class TestUrllibPhaseClassification:
     def _send_raising(self, exc):
-        with mock.patch("urllib.request.urlopen", side_effect=exc):
+        with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=exc):
             with pytest.raises(TransportFailure) as ei:
                 UrllibTransport().send("POST", "https://gw/p", {}, None)
         return ei.value
@@ -345,8 +347,9 @@ class TestUrllibPhaseClassification:
         assert self._send_raising(err).phase == "connect"
 
     def test_enetunreach_ehostunreach_are_connect(self):
-        for errno in (101, 113):
-            err = urllib.error.URLError(OSError(errno, "unreachable"))
+        # 用平台常量而非 Linux 字面值：macOS 上 ENETUNREACH=51 / EHOSTUNREACH=65
+        for code in (errno.ENETUNREACH, errno.EHOSTUNREACH):
+            err = urllib.error.URLError(OSError(code, "unreachable"))
             assert self._send_raising(err).phase == "connect"
 
     def test_other_oserror_is_sent(self):
@@ -355,10 +358,11 @@ class TestUrllibPhaseClassification:
         err = urllib.error.URLError(OSError(32, "broken pipe"))
         assert self._send_raising(err).phase == "sent"
 
-    def test_urlerror_wrapped_timeout_is_connect(self):
-        # 实测：连接超时抛 URLError(reason=TimeoutError) → 请求字节未写出，属 pre-send
-        err = urllib.error.URLError(socket.timeout("connect timed out"))
-        assert self._send_raising(err).phase == "connect"
+    def test_wrapped_timeout_is_sent(self):
+        # 实测：连接超时与写请求体超时同为 URLError(reason=TimeoutError)，阶段不可判别
+        # → 按 K4 fail-safe 归 sent（写阶段超时意味着字节可能已开始写出）
+        err = urllib.error.URLError(socket.timeout("timed out"))
+        assert self._send_raising(err).phase == "sent"
 
     def test_bare_timeout_is_sent(self):
         # 实测：读超时抛裸 TimeoutError（不经 URLError 包装）→ 请求已发出，不可重试
@@ -366,7 +370,7 @@ class TestUrllibPhaseClassification:
 
     def test_read_timeout_wired_to_sent(self):
         # 读超时经 urlopen 直接抛（非 URLError 包装）→ 单独 except 分支，phase=sent
-        with mock.patch("urllib.request.urlopen", side_effect=socket.timeout()):
+        with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=socket.timeout()):
             with pytest.raises(TransportFailure) as ei:
                 UrllibTransport().send("GET", "https://gw/p", {}, None)
         assert ei.value.phase == "sent"
@@ -375,7 +379,7 @@ class TestUrllibPhaseClassification:
 class TestHttpxTransportPhase:
     def test_connect_error_is_connect(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
-        fake_mod.Client = lambda: _FailingHttpx(_named_exc("ConnectError"))
+        fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ConnectError"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
@@ -383,7 +387,7 @@ class TestHttpxTransportPhase:
 
     def test_connect_timeout_is_connect(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
-        fake_mod.Client = lambda: _FailingHttpx(_named_exc("ConnectTimeout"))
+        fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ConnectTimeout"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
@@ -391,7 +395,7 @@ class TestHttpxTransportPhase:
 
     def test_other_exception_is_sent(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
-        fake_mod.Client = lambda: _FailingHttpx(_named_exc("ReadTimeout"))
+        fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ReadTimeout"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
@@ -399,7 +403,7 @@ class TestHttpxTransportPhase:
 
     def test_sdk_error_pass_through(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
-        fake_mod.Client = lambda: _FailingHttpx(ProtocolFormatError("越界"), call_stage="stream")
+        fake_mod.Client = lambda **kwargs: _FailingHttpx(ProtocolFormatError("越界"), call_stage="stream")
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(ProtocolFormatError):
             HttpxTransport().send("GET", "https://gw/p", {}, None)
@@ -445,7 +449,7 @@ class _FailingHttpx:
     def close(self):
         pass
 
-    def stream(self, method, url, headers=None, content=None):
+    def stream(self, method, url, headers=None, content=None, **kwargs):
         if self._stage == "stream":
             raise self._exc
         return _RaisingContext(self._exc)
@@ -469,5 +473,69 @@ class _FailingRequests:
     def close(self):
         pass
 
-    def request(self, method, url, headers=None, data=None, stream=False):
+    def request(self, method, url, headers=None, data=None, stream=False, **kwargs):
         raise self._exc
+
+class TestUrllibHTTPErrorBodyReadFailure:
+    """HTTPError 分支里读响应体失败也必须归一为 TransportFailure（否则裸异常逸出）。"""
+
+    def _err(self, body_raises):
+        err = urllib.error.HTTPError(
+            "url", 500, "Server Error", hdrs={"X-E": "1"}, fp=io.BytesIO(b"x")
+        )
+        err.read = mock.Mock(side_effect=body_raises)
+        return err
+
+    def test_body_read_timeout_becomes_sent_failure(self):
+        err = self._err(socket.timeout("read timed out"))
+        with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=err):
+            with pytest.raises(TransportFailure) as ei:
+                UrllibTransport().send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"
+
+    def test_body_read_protocol_error_passes_through(self):
+        capped = mock.Mock(side_effect=ProtocolFormatError("越界"))
+        err = urllib.error.HTTPError("url", 500, "e", hdrs={}, fp=io.BytesIO(b"x"))
+        err.read = capped
+        with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=err):
+            with pytest.raises(ProtocolFormatError):
+                UrllibTransport().send("GET", "https://gw/p", {}, None)
+
+
+class TestRequestsConnectReasonClassification:
+    """ConnectionError 需看 urllib3 内层原因：连接拒绝/DNS → connect，其余 → sent。"""
+
+    def _transport(self, monkeypatch, exc):
+        fake_mod = types.ModuleType("requests")
+        fake_mod.Session = lambda: _FailingRequests(exc)
+        monkeypatch.setitem(sys.modules, "requests", fake_mod)
+        return RequestsTransport()
+
+    def test_new_connection_error_is_connect(self, monkeypatch):
+        inner = _named_exc("NewConnectionError")
+        exc = type("ConnectionError", (Exception,), {})(inner)
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, exc).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_name_resolution_error_is_connect(self, monkeypatch):
+        inner = _named_exc("NameResolutionError")
+        exc = type("ConnectionError", (Exception,), {})(inner)
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, exc).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_nested_reason_attr_is_connect(self, monkeypatch):
+        # urllib3 把原因放在 .reason 上（NewConnectionError 的父层形态）
+        holder = type("ErrorHolder", (Exception,), {})()
+        holder.reason = _named_exc("NameResolutionError")
+        exc = type("ConnectionError", (Exception,), {})(holder)
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, exc).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "connect"
+
+    def test_connection_error_without_connect_reason_is_sent(self, monkeypatch):
+        exc = type("ConnectionError", (Exception,), {})(_named_exc("ProtocolError"))
+        with pytest.raises(TransportFailure) as ei:
+            self._transport(monkeypatch, exc).send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"

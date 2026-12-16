@@ -8,6 +8,7 @@
 """
 from dataclasses import dataclass
 from typing import Dict, Iterable, Optional, Protocol, runtime_checkable
+from urllib.parse import urlsplit
 
 from ..client import RequestDraft
 from ..errors import ProtocolFormatError, WopSdkError
@@ -92,18 +93,38 @@ def send_draft(transport: Transport, base_url: str, draft: RequestDraft) -> Http
 def failover_candidates(primary: str, backups: Iterable[str]) -> list:
     """Failover 候选集：主网关固定优先 + 备用有序，去重保序（§7.3）。
 
-    先剔尾斜杠再比对：builder / JSON 加载路径经 validate_gateway_url 归一，
-    但直接构造 WopSdkConfig 时不经该层，``https://gw/gw/`` 与 ``https://gw/gw``
-    会被当成两个候选，对同一台网关多试一次。
+    比较键按与 validate_gateway_url 同口径归一（host 小写、去显式默认端口、去尾
+    斜杠）：builder / JSON 加载路径已经该层，直接构造 WopSdkConfig 时不经，
+    ``https://gw/gw/`` 与 ``https://GW:443/gw`` 会被当成两个候选，对同一台网关多试一次。
     """
     seen = set()
     out = []
     for raw in (primary, *backups):
         root = raw.rstrip("/") if raw else ""
-        if root and root not in seen:
-            seen.add(root)
-            out.append(root)
+        if not root:
+            continue
+        key = _candidate_key(root)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(root)
     return out
+
+
+def _candidate_key(root: str) -> str:
+    """候选去重键：host 小写、去显式默认端口；解析失败时原样作键。"""
+    try:
+        parsed = urlsplit(root)
+        port = parsed.port
+    except ValueError:
+        return root
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return root
+    scheme = parsed.scheme.lower()
+    if port is None or (scheme == "https" and port == 443):
+        return f"{scheme}://{host}{parsed.path}"
+    return f"{scheme}://{host}:{port}{parsed.path}"
 
 
 from .urllib_transport import UrllibTransport  # noqa: E402  （置于 __all__ 定义后避免循环）

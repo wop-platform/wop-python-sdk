@@ -160,6 +160,22 @@ class RequestDraft:
     wire_body: Optional[bytes]
     level: str
 
+    def without_host_header(self) -> "RequestDraft":
+        """去掉商户显式设置的 ``Host``（不属签名集合，§7.3）。
+
+        切到备用网关时沿用原 ``Host`` 会让虚拟主机路由把请求送回主网关；
+        由传输层按目标地址重新生成才是正确目标。
+        """
+        if not any(name.lower() == "host" for name in self.headers):
+            return self
+        return RequestDraft(
+            self.method,
+            self.path,
+            {k: v for k, v in self.headers.items() if k.lower() != "host"},
+            self.wire_body,
+            self.level,
+        )
+
 
 @dataclass
 class VerifyResult:
@@ -231,10 +247,26 @@ class WopClient:
             transport = sdk_config.transport
         else:
             transport = discover_transport()
-            if isinstance(transport, UrllibTransport):
-                # 默认 urllib 传输接线 http_client.read_timeout（毫秒），
-                # 未配置时 HttpClientSettings 默认 30s；显式注入的 transport 不改写
-                transport = UrllibTransport(timeout_ms=sdk_config.http_client.read_timeout)
+            # 默认发现出的适配器接线 httpClient 超时；显式注入的 transport 不改写。
+            # peer 适配器按需导入，未安装时不应因构造路径而 ImportError。
+            timeout = sdk_config.http_client
+            name = type(transport).__name__
+            if name == "UrllibTransport":
+                transport = UrllibTransport(timeout_ms=timeout.read_timeout)
+            elif name == "HttpxTransport":
+                from .transports.httpx_transport import HttpxTransport
+
+                transport = HttpxTransport(
+                    connect_timeout_ms=timeout.connect_timeout,
+                    read_timeout_ms=timeout.read_timeout,
+                )
+            elif name == "RequestsTransport":
+                from .transports.requests_transport import RequestsTransport
+
+                transport = RequestsTransport(
+                    connect_timeout_ms=timeout.connect_timeout,
+                    read_timeout_ms=timeout.read_timeout,
+                )
         core = WopConfig(
             app_key=sdk_config.app_key,
             suite=sdk_config.suite,
@@ -501,9 +533,10 @@ class WopClient:
         for root in candidates:
             if attempted >= max_attempts:
                 break
+            attempt = draft if attempted == 0 else draft.without_host_header()
             attempted += 1
             try:
-                return send_draft(self._transport, root, draft)
+                return send_draft(self._transport, root, attempt)
             except TransportFailure as exc:
                 if exc.phase != "connect":
                     raise
