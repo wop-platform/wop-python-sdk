@@ -80,12 +80,14 @@ class HttpxTransport:
 def _normalize(exc: BaseException) -> TransportFailure:
     """httpx 异常 → TransportFailure（§7.3/K4）。
 
-    ``ConnectError``/``ProxyError``（含其子类）属连接阶段，pre-send 可切备用；
-    ``ConnectTimeout`` 按 §7.3/K4 fail-safe 归 ``sent``：Python 传输层的超时不判别
-    阶段，宁可不切，也不冒非幂等 POST 重复提交风险。``ReadTimeout``/
-    ``WriteTimeout`` 及其他一律 ``sent``——写阶段超时意味着请求字节可能已开始
-    写出，读超时意味着请求已发出，重试都会造成非幂等 POST 重复提交。
+    连接阶段（请求字节未发出，切备用无重复副作用）→ ``connect``：
+    ``ConnectError``/``ConnectTimeout``/``ProxyError``（含其子类）。
+    请求已发出 → ``sent``：``ReadTimeout``/``WriteTimeout`` 及其他——写阶段
+    超时意味着请求字节可能已开始写出，读超时意味着请求已发出，重试都会
+    造成非幂等 POST 重复提交。
+
+    无法识别时取 sent（fail-safe：宁可不切，也不冒非幂等 POST 重复提交风险）。
     """
     name = type(exc).__name__
-    phase = "connect" if name in ("ConnectError", "ProxyError") else "sent"
+    phase = "connect" if name in ("ConnectError", "ConnectTimeout", "ProxyError") else "sent"
     return TransportFailure(f"请求发送失败：{exc}", phase=phase, cause=exc)

@@ -105,6 +105,90 @@ def test_switches_to_first_backup_on_connect_failure(vec_keys):
     assert transport.urls == [PRIMARY + "/v1/order", BACKUP1 + "/v1/order"]
 
 
+def test_httpx_connect_timeout_switches_to_backup(vec_keys, monkeypatch):
+    """httpx ConnectTimeout 归 connect：首台连接超时切备用并成功（§7.3）。"""
+    import sys
+    import types
+
+    from wop_sdk.transports.httpx_transport import HttpxTransport
+
+    calls = []
+
+    class _Stream:
+        status_code = 200
+        headers = {}
+
+        def iter_bytes(self, chunk_size=None):
+            yield b""
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc_info):
+            return False
+
+    class _Client:
+        def stream(self, method, url, headers=None, content=None, **kwargs):
+            calls.append(url)
+            if len(calls) == 1:
+                raise type("ConnectTimeout", (Exception,), {})()
+            return _Stream()
+
+        def close(self):
+            pass
+
+    fake_mod = types.ModuleType("httpx")
+    fake_mod.Timeout = lambda **kwargs: None
+    fake_mod.Client = lambda **kwargs: _Client()
+    monkeypatch.setitem(sys.modules, "httpx", fake_mod)
+
+    WopClient.from_config(_config(vec_keys, HttpxTransport())).execute(
+        "POST", "/v1/order", b'{"a":1}'
+    )
+
+    assert calls == [PRIMARY + "/v1/order", BACKUP1 + "/v1/order"]
+
+
+def test_requests_connect_timeout_switches_to_backup(vec_keys, monkeypatch):
+    """requests ConnectTimeout 归 connect：首台连接超时切备用并成功（§7.3）。"""
+    import sys
+    import types
+
+    from wop_sdk.transports.requests_transport import RequestsTransport
+
+    calls = []
+
+    class _Resp:
+        status_code = 200
+        headers = {}
+
+        def iter_content(self, chunk_size=None):
+            yield b""
+
+        def close(self):
+            pass
+
+    class _Session:
+        def request(self, method, url, headers=None, data=None, stream=False, **kwargs):
+            calls.append(url)
+            if len(calls) == 1:
+                raise type("ConnectTimeout", (Exception,), {})()
+            return _Resp()
+
+        def close(self):
+            pass
+
+    fake_mod = types.ModuleType("requests")
+    fake_mod.Session = lambda: _Session()
+    monkeypatch.setitem(sys.modules, "requests", fake_mod)
+
+    WopClient.from_config(_config(vec_keys, RequestsTransport())).execute(
+        "POST", "/v1/order", b'{"a":1}'
+    )
+
+    assert calls == [PRIMARY + "/v1/order", BACKUP1 + "/v1/order"]
+
+
 def test_switches_through_to_third_candidate(vec_keys):
     transport = ScriptedTransport([connect_failure(), connect_failure(), "ok"])
     WopClient.from_config(_config(vec_keys, transport)).execute("POST", "/v1/order", b'{"a":1}')

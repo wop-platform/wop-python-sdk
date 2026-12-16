@@ -139,11 +139,11 @@ SM2 密文 = `C1C3C2` 裸拼接（C1 = 未压缩点 65B）；RSA-OAEP = 显式�
 `1 + min(max_retry_count, 候选数 - 1)`。仅**连接阶段**失败切下一台（DNS 不可达 /
 连接拒绝 / 路由不可达）；读超时、任何 HTTP 状态码、协议类错误一律不重试。
 
-**超时一律不切备用**（§7.3/K4 fail-safe）：urllib 的连接超时与写请求体超时同为
-`URLError(reason=TimeoutError)`，读超时为裸 `TimeoutError`，均无法判别阶段；
-httpx/requests 的 `ConnectTimeout` 同口径归入已发出（宁可不切，不冒非幂等
-POST 重复提交风险）。`ConnectError`/`ProxyError` 及连接拒绝、DNS 失败属连接
-阶段，可切下一台。
+**连接超时可切备用随传输而异**：httpx/requests 的 `ConnectTimeout` 属连接阶段
+（连接未建立、请求未发出），可切下一台；urllib 的连接超时与写请求体超时同为
+`URLError(reason=TimeoutError)`，读超时为裸 `TimeoutError`，阶段不可判别，按
+§7.3/K4 fail-safe 一律不切。`ConnectError`/`ProxyError` 与连接拒绝、DNS 失败属
+连接阶段，可切；`ReadTimeout`/`WriteTimeout` 意味着请求已发出，不切。
 
 默认 urllib 仅下发单个 timeout，不区分连接/读阶段，`connectTimeout` 配置对
 urllib 不独立生效；httpx/requests peer 按配置分别下发连接与读超时。

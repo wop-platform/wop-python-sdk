@@ -428,14 +428,15 @@ class TestHttpxTransportPhase:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
         assert ei.value.phase == "connect"
 
-    def test_connect_timeout_is_sent_fail_safe(self, monkeypatch):
+    def test_connect_timeout_is_connect(self, monkeypatch):
+        # ConnectTimeout 在连接阶段抛出、请求未发出 → 可切备用（裁决：与 Java 对齐）
         fake_mod = types.ModuleType("httpx")
         fake_mod.Timeout = _FakeHttpxTimeout
         fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ConnectTimeout"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
-        assert ei.value.phase == "sent"
+        assert ei.value.phase == "connect"
 
     def test_other_exception_is_sent(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
@@ -462,10 +463,11 @@ class TestRequestsTransportPhase:
         monkeypatch.setitem(sys.modules, "requests", fake_mod)
         return RequestsTransport()
 
-    def test_connect_timeout_is_sent_fail_safe(self, monkeypatch):
+    def test_connect_timeout_is_connect(self, monkeypatch):
+        # ConnectTimeout 在连接阶段抛出、请求未发出 → 可切备用（裁决：与 Java 对齐）
         with pytest.raises(TransportFailure) as ei:
             self._transport(monkeypatch, _named_exc("ConnectTimeout")).send("GET", "https://gw/p", {}, None)
-        assert ei.value.phase == "sent"
+        assert ei.value.phase == "connect"
 
     def test_proxy_error_is_connect(self, monkeypatch):
         with pytest.raises(TransportFailure) as ei:
