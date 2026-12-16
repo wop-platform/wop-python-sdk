@@ -10128,10 +10128,10 @@
             "parsed": [
               {
                 "kind": "text",
-                "value": "Failover \u5019\u9009\u96c6\uff1a\u4e3b\u7f51\u5173\u56fa\u5b9a\u4f18\u5148 + \u5907\u7528\u6709\u5e8f\uff0c\u53bb\u91cd\u4fdd\u5e8f\uff08\u00a77.3\uff09\u3002\n\n\u5148\u5254\u5c3e\u659c\u6760\u518d\u6bd4\u5bf9\uff1abuilder / JSON \u52a0\u8f7d\u8def\u5f84\u7ecf validate_gateway_url \u5f52\u4e00\uff0c\n\u4f46\u76f4\u63a5\u6784\u9020 WopSdkConfig \u65f6\u4e0d\u7ecf\u8be5\u5c42\uff0c``https://gw/gw/`` \u4e0e ``https://gw/gw``\n\u4f1a\u88ab\u5f53\u6210\u4e24\u4e2a\u5019\u9009\uff0c\u5bf9\u540c\u4e00\u53f0\u7f51\u5173\u591a\u8bd5\u4e00\u6b21\u3002"
+                "value": "Failover \u5019\u9009\u96c6\uff1a\u4e3b\u7f51\u5173\u56fa\u5b9a\u4f18\u5148 + \u5907\u7528\u6709\u5e8f\uff0c\u53bb\u91cd\u4fdd\u5e8f\uff08\u00a77.3\uff09\u3002\n\n\u6bd4\u8f83\u952e\u6309\u4e0e validate_gateway_url \u540c\u53e3\u5f84\u5f52\u4e00\uff08host \u5c0f\u5199\u3001\u53bb\u663e\u5f0f\u9ed8\u8ba4\u7aef\u53e3\u3001\u53bb\u5c3e\n\u659c\u6760\uff09\uff1abuilder / JSON \u52a0\u8f7d\u8def\u5f84\u5df2\u7ecf\u8be5\u5c42\uff0c\u76f4\u63a5\u6784\u9020 WopSdkConfig \u65f6\u4e0d\u7ecf\uff0c\n``https://gw/gw/`` \u4e0e ``https://GW:443/gw`` \u4f1a\u88ab\u5f53\u6210\u4e24\u4e2a\u5019\u9009\uff0c\u5bf9\u540c\u4e00\u53f0\u7f51\u5173\u591a\u8bd5\u4e00\u6b21\u3002"
               }
             ],
-            "value": "Failover \u5019\u9009\u96c6\uff1a\u4e3b\u7f51\u5173\u56fa\u5b9a\u4f18\u5148 + \u5907\u7528\u6709\u5e8f\uff0c\u53bb\u91cd\u4fdd\u5e8f\uff08\u00a77.3\uff09\u3002\n\n\u5148\u5254\u5c3e\u659c\u6760\u518d\u6bd4\u5bf9\uff1abuilder / JSON \u52a0\u8f7d\u8def\u5f84\u7ecf validate_gateway_url \u5f52\u4e00\uff0c\n\u4f46\u76f4\u63a5\u6784\u9020 WopSdkConfig \u65f6\u4e0d\u7ecf\u8be5\u5c42\uff0c``https://gw/gw/`` \u4e0e ``https://gw/gw``\n\u4f1a\u88ab\u5f53\u6210\u4e24\u4e2a\u5019\u9009\uff0c\u5bf9\u540c\u4e00\u53f0\u7f51\u5173\u591a\u8bd5\u4e00\u6b21\u3002"
+            "value": "Failover \u5019\u9009\u96c6\uff1a\u4e3b\u7f51\u5173\u56fa\u5b9a\u4f18\u5148 + \u5907\u7528\u6709\u5e8f\uff0c\u53bb\u91cd\u4fdd\u5e8f\uff08\u00a77.3\uff09\u3002\n\n\u6bd4\u8f83\u952e\u6309\u4e0e validate_gateway_url \u540c\u53e3\u5f84\u5f52\u4e00\uff08host \u5c0f\u5199\u3001\u53bb\u663e\u5f0f\u9ed8\u8ba4\u7aef\u53e3\u3001\u53bb\u5c3e\n\u659c\u6760\uff09\uff1abuilder / JSON \u52a0\u8f7d\u8def\u5f84\u5df2\u7ecf\u8be5\u5c42\uff0c\u76f4\u63a5\u6784\u9020 WopSdkConfig \u65f6\u4e0d\u7ecf\uff0c\n``https://gw/gw/`` \u4e0e ``https://GW:443/gw`` \u4f1a\u88ab\u5f53\u6210\u4e24\u4e2a\u5019\u9009\uff0c\u5bf9\u540c\u4e00\u53f0\u7f51\u5173\u591a\u8bd5\u4e00\u6b21\u3002"
           },
           "is_class_private": false,
           "is_deprecated": false,
@@ -10244,10 +10244,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "httpx.Client \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u54cd\u5e94\u8d70 ``Client.stream`` + ``iter_bytes`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002"
+                    "value": "httpx.Client \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u54cd\u5e94\u8d70 ``Client.stream`` + ``iter_bytes`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002\n\n\u8d85\u65f6\u6309\u914d\u7f6e\u4e0b\u53d1\uff1a\u7f3a\u7701\u65f6 httpx \u9ed8\u8ba4 5s \u8fde\u63a5 / 5s \u8bfb\uff0c\u4e0e config-spec \u7684\n10s / 30s \u4e0d\u4e00\u81f4\uff1b\u4e0d\u4f20\u5219 Failover \u5224\u636e\u4f9d\u636e\u7684\u8d85\u65f6\u4e5f\u4e0d\u662f\u5546\u6237\u914d\u7f6e\u7684\u90a3\u4e2a\u3002"
                   }
                 ],
-                "value": "httpx.Client \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u54cd\u5e94\u8d70 ``Client.stream`` + ``iter_bytes`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002"
+                "value": "httpx.Client \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u54cd\u5e94\u8d70 ``Client.stream`` + ``iter_bytes`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002\n\n\u8d85\u65f6\u6309\u914d\u7f6e\u4e0b\u53d1\uff1a\u7f3a\u7701\u65f6 httpx \u9ed8\u8ba4 5s \u8fde\u63a5 / 5s \u8bfb\uff0c\u4e0e config-spec \u7684\n10s / 30s \u4e0d\u4e00\u81f4\uff1b\u4e0d\u4f20\u5219 Failover \u5224\u636e\u4f9d\u636e\u7684\u8d85\u65f6\u4e5f\u4e0d\u662f\u5546\u6237\u914d\u7f6e\u7684\u90a3\u4e2a\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -10363,6 +10363,54 @@
                       "default": "None",
                       "kind": "positional or keyword",
                       "name": "client"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "int"
+                      },
+                      "default": {
+                        "cls": "ExprAttribute",
+                        "values": [
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "_HttpClientSettings"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "connect_timeout"
+                          }
+                        ]
+                      },
+                      "kind": "positional or keyword",
+                      "name": "connect_timeout_ms"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "int"
+                      },
+                      "default": {
+                        "cls": "ExprAttribute",
+                        "values": [
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "_HttpClientSettings"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "read_timeout"
+                          }
+                        ]
+                      },
+                      "kind": "positional or keyword",
+                      "name": "read_timeout_ms"
                     }
                   ],
                   "path": "wop_sdk.transports.httpx_transport.HttpxTransport.__init__",
@@ -10698,10 +10746,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "requests \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u8bf7\u6c42\u5e26 ``stream=True``\uff0c\u54cd\u5e94\u7ecf ``iter_content`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002"
+                    "value": "requests \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u8bf7\u6c42\u5e26 ``stream=True``\uff0c\u54cd\u5e94\u7ecf ``iter_content`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002\n\n\u8d85\u65f6\u6309\u914d\u7f6e\u4e0b\u53d1\uff08``timeout=(connect, read)``\uff09\uff1a\u7f3a\u7701\u65f6 requests \u65e0\u8d85\u65f6\uff0c\u8fde\u63a5\u6216\n\u54cd\u5e94\u505c\u6ede\u4f1a\u6c38\u4e45\u963b\u585e\uff0cFailover \u4e5f\u5c31\u6ca1\u6709\u673a\u4f1a\u5207\u5907\u7528\u3002"
                   }
                 ],
-                "value": "requests \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u8bf7\u6c42\u5e26 ``stream=True``\uff0c\u54cd\u5e94\u7ecf ``iter_content`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002"
+                "value": "requests \u9002\u914d\u5668\uff1b\u60f0\u6027\u5bfc\u5165\uff0c\u672a\u5b89\u88c5\u65f6\u7ed9\u51fa\u5b89\u88c5\u6307\u5f15\u3002\n\n\u8bf7\u6c42\u5e26 ``stream=True``\uff0c\u54cd\u5e94\u7ecf ``iter_content`` \u6d41\u5f0f\u8bfb\u53d6\uff0c\u7d2f\u8ba1\u8d85\nMAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\uff0c\u4e0d\u6574\u4f53\u7f13\u51b2\u3002\n\n\u8d85\u65f6\u6309\u914d\u7f6e\u4e0b\u53d1\uff08``timeout=(connect, read)``\uff09\uff1a\u7f3a\u7701\u65f6 requests \u65e0\u8d85\u65f6\uff0c\u8fde\u63a5\u6216\n\u54cd\u5e94\u505c\u6ede\u4f1a\u6c38\u4e45\u963b\u585e\uff0cFailover \u4e5f\u5c31\u6ca1\u6709\u673a\u4f1a\u5207\u5907\u7528\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -10817,6 +10865,54 @@
                       "default": "None",
                       "kind": "positional or keyword",
                       "name": "session"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "int"
+                      },
+                      "default": {
+                        "cls": "ExprAttribute",
+                        "values": [
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "_HttpClientSettings"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "connect_timeout"
+                          }
+                        ]
+                      },
+                      "kind": "positional or keyword",
+                      "name": "connect_timeout_ms"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "int"
+                      },
+                      "default": {
+                        "cls": "ExprAttribute",
+                        "values": [
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "_HttpClientSettings"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "read_timeout"
+                          }
+                        ]
+                      },
+                      "kind": "positional or keyword",
+                      "name": "read_timeout_ms"
                     }
                   ],
                   "path": "wop_sdk.transports.requests_transport.RequestsTransport.__init__",
@@ -11215,10 +11311,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "urllib.request \u9002\u914d\u5668\uff1b4xx/5xx \u8fd4\u56de\u54cd\u5e94\u4f53\u800c\u975e\u629b\u5f02\u5e38\uff08\u534f\u8bae\u9519\u8bef\u4e5f\u5728 body \u91cc\uff09\u3002\n\n\u54cd\u5e94\u4f53\u6309\u5757\u6d41\u5f0f\u8bfb\u53d6\u5e76\u5728\u7d2f\u8ba1\u8d85 MAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\u3002\ntimeout_ms\uff1a\u8bfb\u8d85\u65f6\uff08\u6beb\u79d2\uff09\uff0c\u5bf9\u9f50\u914d\u7f6e\u6a21\u578b httpClient.readTimeoutMs\uff1b\n\u7f3a\u7701\u53d6 HttpClientSettings.read_timeout\uff0830s\uff09\u2014\u2014urlopen \u7f3a\u7701\u65e0\u8d85\u65f6\u53ef\u65e0\u9650\u6302\u8d77\u3002"
+                    "value": "urllib.request \u9002\u914d\u5668\uff1b4xx/5xx \u8fd4\u56de\u54cd\u5e94\u4f53\u800c\u975e\u629b\u5f02\u5e38\uff08\u534f\u8bae\u9519\u8bef\u4e5f\u5728 body \u91cc\uff09\u3002\n\n\u54cd\u5e94\u4f53\u6309\u5757\u6d41\u5f0f\u8bfb\u53d6\u5e76\u5728\u7d2f\u8ba1\u8d85 MAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\u3002\ntimeout_ms\uff1a\u8bfb\u8d85\u65f6\uff08\u6beb\u79d2\uff09\uff0c\u5bf9\u9f50\u914d\u7f6e\u6a21\u578b httpClient.readTimeoutMs\uff1b\n\u7f3a\u7701\u53d6 HttpClientSettings.read_timeout\uff0830s\uff09\u2014\u2014urlopen \u7f3a\u7701\u65e0\u8d85\u65f6\u53ef\u65e0\u9650\u6302\u8d77\u3002\n\u4e0d\u8ddf\u968f\u91cd\u5b9a\u5411\uff08\u00a77.4\uff09\uff1aopener \u4e0d\u542b HTTPRedirectHandler\uff0c3xx \u539f\u6837\u4f5c\u4e3a\u72b6\u6001\u7801\u8fd4\u56de\u3002"
                   }
                 ],
-                "value": "urllib.request \u9002\u914d\u5668\uff1b4xx/5xx \u8fd4\u56de\u54cd\u5e94\u4f53\u800c\u975e\u629b\u5f02\u5e38\uff08\u534f\u8bae\u9519\u8bef\u4e5f\u5728 body \u91cc\uff09\u3002\n\n\u54cd\u5e94\u4f53\u6309\u5757\u6d41\u5f0f\u8bfb\u53d6\u5e76\u5728\u7d2f\u8ba1\u8d85 MAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\u3002\ntimeout_ms\uff1a\u8bfb\u8d85\u65f6\uff08\u6beb\u79d2\uff09\uff0c\u5bf9\u9f50\u914d\u7f6e\u6a21\u578b httpClient.readTimeoutMs\uff1b\n\u7f3a\u7701\u53d6 HttpClientSettings.read_timeout\uff0830s\uff09\u2014\u2014urlopen \u7f3a\u7701\u65e0\u8d85\u65f6\u53ef\u65e0\u9650\u6302\u8d77\u3002"
+                "value": "urllib.request \u9002\u914d\u5668\uff1b4xx/5xx \u8fd4\u56de\u54cd\u5e94\u4f53\u800c\u975e\u629b\u5f02\u5e38\uff08\u534f\u8bae\u9519\u8bef\u4e5f\u5728 body \u91cc\uff09\u3002\n\n\u54cd\u5e94\u4f53\u6309\u5757\u6d41\u5f0f\u8bfb\u53d6\u5e76\u5728\u7d2f\u8ba1\u8d85 MAX_RESPONSE_BYTES\uff0811MB\uff09\u65f6\u5373\u523b\u4e2d\u65ad\u3002\ntimeout_ms\uff1a\u8bfb\u8d85\u65f6\uff08\u6beb\u79d2\uff09\uff0c\u5bf9\u9f50\u914d\u7f6e\u6a21\u578b httpClient.readTimeoutMs\uff1b\n\u7f3a\u7701\u53d6 HttpClientSettings.read_timeout\uff0830s\uff09\u2014\u2014urlopen \u7f3a\u7701\u65e0\u8d85\u65f6\u53ef\u65e0\u9650\u6302\u8d77\u3002\n\u4e0d\u8ddf\u968f\u91cd\u5b9a\u5411\uff08\u00a77.4\uff09\uff1aopener \u4e0d\u542b HTTPRedirectHandler\uff0c3xx \u539f\u6837\u4f5c\u4e3a\u72b6\u6001\u7801\u8fd4\u56de\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -11379,6 +11475,40 @@
               "name": "UrllibTransport",
               "path": "wop_sdk.transports.urllib_transport.UrllibTransport",
               "runtime": true
+            },
+            "WopSdkError": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "WopSdkError",
+              "path": "wop_sdk.transports.urllib_transport.WopSdkError",
+              "runtime": true,
+              "target_path": "wop_sdk.errors.WopSdkError"
+            },
+            "errno": {
+              "analysis": "static",
+              "inherited": false,
+              "is_class_private": false,
+              "is_deprecated": false,
+              "is_exported": false,
+              "is_imported": true,
+              "is_private": false,
+              "is_public": false,
+              "is_special": false,
+              "is_wildcard_exposed": true,
+              "kind": "alias",
+              "name": "errno",
+              "path": "wop_sdk.transports.urllib_transport.errno",
+              "runtime": true,
+              "target_path": "errno"
             },
             "read_capped": {
               "analysis": "static",

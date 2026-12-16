@@ -287,7 +287,9 @@ def test_backup_candidate_drops_caller_host_header(vec_keys):
         "POST", "/v1/order", b'{"a":1}', expired_seconds=1800, extra_headers={"Host": "primary.example.com"}
     )
     assert draft.headers.get("host") == "primary.example.com"
-    stripped = draft.without_host_header()
+    from wop_sdk.client import _without_host_header
+
+    stripped = _without_host_header(draft)
     assert "host" not in stripped.headers
     # 其余头与字段原样保留
     assert stripped.method == draft.method and stripped.path == draft.path
@@ -297,7 +299,9 @@ def test_backup_candidate_drops_caller_host_header(vec_keys):
 def test_without_host_header_returns_self_when_absent(vec_keys):
     client = WopClient.from_config(_config(vec_keys, ScriptedTransport(["ok"])))
     draft = client.build_request("POST", "/v1/order", b'{"a":1}', expired_seconds=1800)
-    assert draft.without_host_header() is draft
+    from wop_sdk.client import _without_host_header
+
+    assert _without_host_header(draft) is draft
 
 
 def test_max_retry_count_must_be_integer(vec_keys):

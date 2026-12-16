@@ -3,7 +3,7 @@
 from typing import Dict, Optional
 
 from . import HttpResponse, TransportFailure, _READ_CHUNK, read_capped
-from ..config._models import HttpClientSettings
+from ..config._models import HttpClientSettings as _HttpClientSettings
 from ..errors import WopSdkError
 
 
@@ -20,8 +20,8 @@ class HttpxTransport:
     def __init__(
         self,
         client=None,
-        connect_timeout_ms: int = HttpClientSettings.connect_timeout,
-        read_timeout_ms: int = HttpClientSettings.read_timeout,
+        connect_timeout_ms: int = _HttpClientSettings.connect_timeout,
+        read_timeout_ms: int = _HttpClientSettings.read_timeout,
     ):
         try:
             import httpx

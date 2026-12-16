@@ -160,21 +160,22 @@ class RequestDraft:
     wire_body: Optional[bytes]
     level: str
 
-    def without_host_header(self) -> "RequestDraft":
-        """去掉商户显式设置的 ``Host``（不属签名集合，§7.3）。
 
-        切到备用网关时沿用原 ``Host`` 会让虚拟主机路由把请求送回主网关；
-        由传输层按目标地址重新生成才是正确目标。
-        """
-        if not any(name.lower() == "host" for name in self.headers):
-            return self
-        return RequestDraft(
-            self.method,
-            self.path,
-            {k: v for k, v in self.headers.items() if k.lower() != "host"},
-            self.wire_body,
-            self.level,
-        )
+def _without_host_header(draft: RequestDraft) -> RequestDraft:
+    """去掉商户显式设置的 ``Host``（不属签名集合，§7.3）。
+
+    切到备用网关时沿用原 ``Host`` 会让虚拟主机路由把请求送回主网关；
+    由传输层按目标地址重新生成才是正确目标。
+    """
+    if not any(name.lower() == "host" for name in draft.headers):
+        return draft
+    return RequestDraft(
+        draft.method,
+        draft.path,
+        {k: v for k, v in draft.headers.items() if k.lower() != "host"},
+        draft.wire_body,
+        draft.level,
+    )
 
 
 @dataclass
@@ -533,7 +534,7 @@ class WopClient:
         for root in candidates:
             if attempted >= max_attempts:
                 break
-            attempt = draft if attempted == 0 else draft.without_host_header()
+            attempt = draft if attempted == 0 else _without_host_header(draft)
             attempted += 1
             try:
                 return send_draft(self._transport, root, attempt)

@@ -8,7 +8,6 @@
 """
 from dataclasses import dataclass
 from typing import Dict, Iterable, Optional, Protocol, runtime_checkable
-from urllib.parse import urlsplit
 
 from ..client import RequestDraft
 from ..errors import ProtocolFormatError, WopSdkError
@@ -113,6 +112,8 @@ def failover_candidates(primary: str, backups: Iterable[str]) -> list:
 
 def _candidate_key(root: str) -> str:
     """候选去重键：host 小写、去显式默认端口；解析失败时原样作键。"""
+    from urllib.parse import urlsplit  # 局部导入：避免模块级符号进入公共 API 快照
+
     try:
         parsed = urlsplit(root)
         port = parsed.port
