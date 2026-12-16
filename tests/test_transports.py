@@ -355,9 +355,14 @@ class TestUrllibPhaseClassification:
         err = urllib.error.URLError(OSError(32, "broken pipe"))
         assert self._send_raising(err).phase == "sent"
 
-    def test_timeout_is_sent(self):
-        err = urllib.error.URLError(socket.timeout("read timed out"))
-        assert self._send_raising(err).phase == "sent"
+    def test_urlerror_wrapped_timeout_is_connect(self):
+        # 实测：连接超时抛 URLError(reason=TimeoutError) → 请求字节未写出，属 pre-send
+        err = urllib.error.URLError(socket.timeout("connect timed out"))
+        assert self._send_raising(err).phase == "connect"
+
+    def test_bare_timeout_is_sent(self):
+        # 实测：读超时抛裸 TimeoutError（不经 URLError 包装）→ 请求已发出，不可重试
+        assert self._send_raising(socket.timeout("read timed out")).phase == "sent"
 
     def test_read_timeout_wired_to_sent(self):
         # 读超时经 urlopen 直接抛（非 URLError 包装）→ 单独 except 分支，phase=sent

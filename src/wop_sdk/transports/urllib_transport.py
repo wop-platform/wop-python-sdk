@@ -12,13 +12,14 @@ from ..config._models import HttpClientSettings
 def _classify_urllib_error(exc: BaseException) -> str:
     """把 urllib 原生异常映射为传输阶段（§7.3/K4）。
 
-    ``URLError.reason`` 直接给出底层原因：连接被拒 / DNS 失败 / 网络或主机不可达
-    属 pre-send；超时（``TimeoutError``/``socket.timeout``）无法区分连接与读阶段，
-    按 ``sent`` 处理（fail-safe，避免非幂等 POST 重复提交）。
+    urllib 的两个超时可区分（实测）：连接超时抛 ``URLError(reason=TimeoutError)``
+    ——请求字节未写出，属 pre-send；读超时抛**裸** ``TimeoutError``（不经 URLError
+    包装）——请求已发出，不可重试。故先看外壳类型，再退回 reason 判定。
     """
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, (TimeoutError, socket.timeout)):
-        return "sent"
+        # 有 URLError 外壳 = 连接阶段超时；裸 TimeoutError = 读阶段超时
+        return "connect" if isinstance(exc, urllib.error.URLError) else "sent"
     if isinstance(reason, (ConnectionRefusedError, socket.gaierror)):
         return "connect"
     if isinstance(reason, OSError) and getattr(reason, "errno", None) in (
