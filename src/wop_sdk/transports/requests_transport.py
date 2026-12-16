@@ -74,15 +74,16 @@ def _normalize(exc: BaseException) -> TransportFailure:
 
     requests 用同一组异常类型覆盖不同阶段，必须看内层原因：
 
-    - ``ConnectTimeout``：连接阶段超时 → connect；
-    - ``ConnectionError`` 内层为 urllib3 ``NewConnectionError`` / ``NameResolutionError``
-      （连接拒绝、DNS 失败）→ connect；
+    - ``ConnectTimeout`` 按 §7.3/K4 fail-safe 归 ``sent``：Python 传输层的超时不
+      判别阶段，宁可不切，也不冒非幂等 POST 重复提交风险；
+    - ``ProxyError``、``ConnectionError`` 内层为 urllib3 ``NewConnectionError`` /
+      ``NameResolutionError``（连接拒绝、DNS 失败）→ connect；
     - 其余（``ReadTimeout``、连接发出后被重置的 ``ProtocolError``、5xx 传输错）→ sent。
 
     无法识别内层原因时取 sent（fail-safe：宁可不切，也不冒非幂等 POST 重复提交风险）。
     """
     name = type(exc).__name__
-    if name in ("ConnectTimeout", "ProxyError"):
+    if name == "ProxyError":
         return TransportFailure(f"请求发送失败：{exc}", phase="connect", cause=exc)
     if name == "ConnectionError" and _is_connect_reason(getattr(exc, "args", ())):
         return TransportFailure(f"请求发送失败：{exc}", phase="connect", cause=exc)

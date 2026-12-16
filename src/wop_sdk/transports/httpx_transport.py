@@ -33,8 +33,14 @@ class HttpxTransport:
             client
             if client is not None
             else httpx.Client(
-                # (connect, read, write, pool)：connect/read 分开给，写超时随读超时
-                timeout=(connect_timeout_ms / 1000.0, read_timeout_ms / 1000.0),
+                # 写/池超时显式跟随读超时：httpx 二元组只设 connect/read，
+                # write/pool 落 None（无超时，可永久挂起）
+                timeout=httpx.Timeout(
+                    connect=connect_timeout_ms / 1000.0,
+                    read=read_timeout_ms / 1000.0,
+                    write=read_timeout_ms / 1000.0,
+                    pool=read_timeout_ms / 1000.0,
+                ),
                 follow_redirects=False,
             )
         )
@@ -74,10 +80,12 @@ class HttpxTransport:
 def _normalize(exc: BaseException) -> TransportFailure:
     """httpx 异常 → TransportFailure（§7.3/K4）。
 
-    ``ConnectError``/``ConnectTimeout``（含其子类）属 pre-send；``ReadTimeout``/
+    ``ConnectError``/``ProxyError``（含其子类）属连接阶段，pre-send 可切备用；
+    ``ConnectTimeout`` 按 §7.3/K4 fail-safe 归 ``sent``：Python 传输层的超时不判别
+    阶段，宁可不切，也不冒非幂等 POST 重复提交风险。``ReadTimeout``/
     ``WriteTimeout`` 及其他一律 ``sent``——写阶段超时意味着请求字节可能已开始
     写出，读超时意味着请求已发出，重试都会造成非幂等 POST 重复提交。
     """
     name = type(exc).__name__
-    phase = "connect" if name in ("ConnectError", "ConnectTimeout", "ProxyError") else "sent"
+    phase = "connect" if name in ("ConnectError", "ProxyError") else "sent"
     return TransportFailure(f"请求发送失败：{exc}", phase=phase, cause=exc)

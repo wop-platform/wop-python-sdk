@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """stdlib urllib 适配器（零依赖，随主包交付）。"""
 import errno
+import http.client as _http_client
 import socket
 import urllib.error
 import urllib.request
@@ -72,7 +73,7 @@ class UrllibTransport:
                 data = read_capped(_urllib_chunks(exc))
             except WopSdkError:
                 raise
-            except (OSError, socket.timeout) as read_exc:
+            except (OSError, _http_client.HTTPException) as read_exc:
                 raise TransportFailure(
                     f"请求发送失败：{read_exc}", phase="sent", cause=read_exc
                 ) from read_exc
@@ -89,6 +90,9 @@ class UrllibTransport:
             ) from exc
         except (TimeoutError, socket.timeout) as exc:
             raise TransportFailure("请求发送失败：读超时", phase="sent", cause=exc) from exc
+        except (OSError, _http_client.HTTPException) as exc:
+            # 成功路径读响应体的连接重置/截断：请求已发出，归 sent 不切（K4）
+            raise TransportFailure(f"请求发送失败：{exc}", phase="sent", cause=exc) from exc
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):

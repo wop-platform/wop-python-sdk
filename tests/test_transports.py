@@ -3,6 +3,7 @@
 httpx/requests peer 适配器（fake 模块注入）、未装依赖时的清晰报错、
 11MB 响应体上限（边界可过 / 越界即拒 / 流式中断）。"""
 import errno
+import http.client
 import io
 import socket
 import sys
@@ -24,6 +25,7 @@ from wop_sdk.transports import (
 )
 from wop_sdk.transports.httpx_transport import HttpxTransport
 from wop_sdk.transports.requests_transport import RequestsTransport
+from wop_sdk.transports.urllib_transport import _NoRedirectHandler
 
 
 def _named_exc(name):
@@ -180,6 +182,13 @@ class _FakeHttpxStream:
         return False
 
 
+class _FakeHttpxTimeout:
+    """httpx.Timeout 桩：仅记录构造参数。"""
+
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+
+
 class _FakeHttpx:
     def __init__(self):
         self.calls = []
@@ -195,6 +204,7 @@ class _FakeHttpx:
 class TestHttpxTransport:
     def test_send(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
         fake_client = _FakeHttpx()
         fake_mod.Client = lambda **kwargs: fake_client
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
@@ -202,6 +212,26 @@ class TestHttpxTransport:
             resp = t.send("POST", "https://gw/p", {"h": "1"}, b"body")
         assert (resp.status, resp.body, resp.headers) == (201, b"resp", {"x-wop-sign": "s"})
         assert fake_client.calls[0][2] == {"h": "1"}
+
+    def test_client_gets_full_timeout_and_no_redirects(self, monkeypatch):
+        """构造参数断言：超时四元组显式下发 + 禁跟随重定向（§7.3/§7.4）。
+
+        httpx 二元组只设 connect/read，write/pool 落 None（无超时，可永久挂起）。
+        """
+        captured = {}
+        fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
+        fake_mod.Client = lambda **kwargs: (captured.update(client=kwargs), _FakeHttpx())[1]
+        monkeypatch.setitem(sys.modules, "httpx", fake_mod)
+        HttpxTransport(connect_timeout_ms=10_000, read_timeout_ms=30_000)
+
+        assert captured["client"]["follow_redirects"] is False
+        assert captured["client"]["timeout"].kwargs == {
+            "connect": 10.0,
+            "read": 30.0,
+            "write": 30.0,
+            "pool": 30.0,
+        }
 
     def test_missing_dependency_clear_error(self, monkeypatch):
         monkeypatch.setitem(sys.modules, "httpx", None)  # import httpx → ImportError
@@ -212,6 +242,7 @@ class TestHttpxTransport:
 class TestHttpxTransportLimit:
     def _transport_with(self, monkeypatch, chunks_factory):
         fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
         fake_client = _FakeHttpx()
         stream = _FakeHttpxStream(body=b"")
 
@@ -288,6 +319,17 @@ class TestRequestsTransport:
         assert (resp.status, resp.body) == (200, b"r")
         assert fake.calls[0][3] is None
         assert fake.stream_flags == [True]  # 流式拉取，不整体缓冲
+
+    def test_request_wires_timeout_and_no_redirects(self, monkeypatch):
+        """构造参数断言：超时 (connect, read) 下发 + 禁跟随重定向（§7.3/§7.4）。"""
+        fake_mod = types.ModuleType("requests")
+        fake = _FakeRequests()
+        fake_mod.Session = lambda: fake
+        monkeypatch.setitem(sys.modules, "requests", fake_mod)
+        with RequestsTransport(connect_timeout_ms=10_000, read_timeout_ms=30_000) as t:
+            t.send("GET", "https://gw/q", {}, None)
+        assert fake.request_kwargs["timeout"] == (10.0, 30.0)
+        assert fake.request_kwargs["allow_redirects"] is False
 
     def test_missing_dependency_clear_error(self, monkeypatch):
         monkeypatch.setitem(sys.modules, "requests", None)
@@ -379,22 +421,25 @@ class TestUrllibPhaseClassification:
 class TestHttpxTransportPhase:
     def test_connect_error_is_connect(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
         fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ConnectError"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
         assert ei.value.phase == "connect"
 
-    def test_connect_timeout_is_connect(self, monkeypatch):
+    def test_connect_timeout_is_sent_fail_safe(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
         fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ConnectTimeout"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
             HttpxTransport().send("GET", "https://gw/p", {}, None)
-        assert ei.value.phase == "connect"
+        assert ei.value.phase == "sent"
 
     def test_other_exception_is_sent(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
         fake_mod.Client = lambda **kwargs: _FailingHttpx(_named_exc("ReadTimeout"))
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(TransportFailure) as ei:
@@ -403,6 +448,7 @@ class TestHttpxTransportPhase:
 
     def test_sdk_error_pass_through(self, monkeypatch):
         fake_mod = types.ModuleType("httpx")
+        fake_mod.Timeout = _FakeHttpxTimeout
         fake_mod.Client = lambda **kwargs: _FailingHttpx(ProtocolFormatError("越界"), call_stage="stream")
         monkeypatch.setitem(sys.modules, "httpx", fake_mod)
         with pytest.raises(ProtocolFormatError):
@@ -416,10 +462,10 @@ class TestRequestsTransportPhase:
         monkeypatch.setitem(sys.modules, "requests", fake_mod)
         return RequestsTransport()
 
-    def test_connect_timeout_is_connect(self, monkeypatch):
+    def test_connect_timeout_is_sent_fail_safe(self, monkeypatch):
         with pytest.raises(TransportFailure) as ei:
             self._transport(monkeypatch, _named_exc("ConnectTimeout")).send("GET", "https://gw/p", {}, None)
-        assert ei.value.phase == "connect"
+        assert ei.value.phase == "sent"
 
     def test_proxy_error_is_connect(self, monkeypatch):
         with pytest.raises(TransportFailure) as ei:
@@ -500,6 +546,74 @@ class TestUrllibHTTPErrorBodyReadFailure:
         with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=err):
             with pytest.raises(ProtocolFormatError):
                 UrllibTransport().send("GET", "https://gw/p", {}, None)
+
+
+class TestUrllibBodyReadFailure:
+    """成功路径读响应体的连接重置/截断必须归一为 sent（K4：请求已发出）。"""
+
+    def _send_body_read_raising(self, raises):
+        resp_obj = _ok_response(200, b"", {})
+        resp_obj.read = mock.Mock(side_effect=raises)
+        with mock.patch("wop_sdk.transports.urllib_transport._open", return_value=resp_obj):
+            with pytest.raises(TransportFailure) as ei:
+                UrllibTransport().send("GET", "https://gw/p", {}, None)
+        return ei.value
+
+    def test_connection_reset_becomes_sent_failure(self):
+        assert self._send_body_read_raising(ConnectionResetError("conn reset")).phase == "sent"
+
+    def test_incomplete_read_becomes_sent_failure(self):
+        assert self._send_body_read_raising(http.client.IncompleteRead(b"abc")).phase == "sent"
+
+    def test_error_body_read_incomplete_read_becomes_sent_failure(self):
+        """HTTPError 分支读错误响应体被截断同样归一为 sent。"""
+        err = urllib.error.HTTPError("url", 500, "e", hdrs={}, fp=io.BytesIO(b"x"))
+        err.read = mock.Mock(side_effect=http.client.IncompleteRead(b"a"))
+        with mock.patch("wop_sdk.transports.urllib_transport._open", side_effect=err):
+            with pytest.raises(TransportFailure) as ei:
+                UrllibTransport().send("GET", "https://gw/p", {}, None)
+        assert ei.value.phase == "sent"
+
+
+class _ScriptedRedirectHandler(urllib.request.BaseHandler):
+    """http_open 脚本化：恒回 301 带 Location，并记录收到的请求 URL。
+
+    复刻生产 opener 链（HTTPErrorProcessor + HTTPDefaultErrorHandler +
+    _NoRedirectHandler），仅把 socket 层的 HTTPHandler 换成脚本。
+    """
+
+    def __init__(self):
+        self.urls = []
+
+    def http_open(self, req):  # noqa: ANN001
+        self.urls.append(req.full_url)
+        resp = urllib.response.addinfourl(
+            io.BytesIO(b"moved"),
+            # 小写键：HTTPRedirectHandler 按 "location" 精确取头，才能走到 redirect_request
+            {"location": "https://elsewhere.example.com/p"},
+            req.full_url,
+            code=301,
+        )
+        resp.msg = "Moved Permanently"
+        return resp
+
+
+class TestUrllibNoRedirect:
+    """§7.4：3xx 交由 HTTPErrorProcessor 原样上报，opener 不跟随 Location。"""
+
+    def test_301_is_returned_not_followed(self):
+        handler = _ScriptedRedirectHandler()
+        opener = urllib.request.OpenerDirector()
+        opener.add_handler(handler)
+        opener.add_handler(urllib.request.HTTPErrorProcessor())
+        opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+        opener.add_handler(_NoRedirectHandler())
+        with mock.patch("wop_sdk.transports.urllib_transport._OPENER", opener):
+            resp = UrllibTransport().send("GET", "http://gw.example.com/p", {}, None)
+        assert resp.status == 301
+        # 不跟随 Location：只发起对原地址的一次请求
+        assert handler.urls == ["http://gw.example.com/p"]
+        assert resp.headers["location"] == "https://elsewhere.example.com/p"
 
 
 class TestRequestsConnectReasonClassification:
