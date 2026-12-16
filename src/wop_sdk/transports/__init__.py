@@ -90,10 +90,16 @@ def send_draft(transport: Transport, base_url: str, draft: RequestDraft) -> Http
 
 
 def failover_candidates(primary: str, backups: Iterable[str]) -> list:
-    """Failover 候选集：主网关固定优先 + 备用有序，去重保序（§7.3）。"""
+    """Failover 候选集：主网关固定优先 + 备用有序，去重保序（§7.3）。
+
+    先剔尾斜杠再比对：builder / JSON 加载路径经 validate_gateway_url 归一，
+    但直接构造 WopSdkConfig 时不经该层，``https://gw/gw/`` 与 ``https://gw/gw``
+    会被当成两个候选，对同一台网关多试一次。
+    """
     seen = set()
     out = []
-    for root in (primary, *backups):
+    for raw in (primary, *backups):
+        root = raw.rstrip("/") if raw else ""
         if root and root not in seen:
             seen.add(root)
             out.append(root)

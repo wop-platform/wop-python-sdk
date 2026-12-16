@@ -69,6 +69,11 @@ def test_candidates_deduplicated_preserving_order():
     assert failover_candidates(PRIMARY, (PRIMARY, BACKUP1, BACKUP1)) == [PRIMARY, BACKUP1]
 
 
+def test_candidates_trailing_slash_deduped():
+    """尾斜杠归一后去重：同一台网关不应被当成两个候选。"""
+    assert failover_candidates(PRIMARY + "/", (PRIMARY,)) == [PRIMARY]
+
+
 def test_candidates_skips_empty_values():
     assert failover_candidates(PRIMARY, ("", BACKUP1)) == [PRIMARY, BACKUP1]
 

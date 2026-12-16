@@ -133,6 +133,29 @@ cb = client.verify_callback(cb_headers, cb_body, "/callback/notify")
 RSA 签名 = PKCS#1 v1.5；SM2 签名 = 裸 `r‖s` 64 字节（禁 DER）；
 SM2 密文 = `C1C3C2` 裸拼接（C1 = 未压缩点 65B）；RSA-OAEP = 显式双 SHA-256 + 空 label。
 
+## 备用网关（Failover）
+
+候选集 = `[server_root] ++ backup_server_roots`（去重保序），尝试上限
+`1 + min(max_retry_count, 候选数 - 1)`。仅**连接阶段**失败切下一台（DNS 不可达 /
+连接拒绝 / 路由不可达 / 连接超时）；读超时、任何 HTTP 状态码、协议类错误一律不重试。
+
+连接超时的可判别性随传输而异：urllib 抛 `URLError(reason=TimeoutError)`（连接阶段，
+可切）与裸 `TimeoutError`（读阶段，不切），httpx/requests 的 `ConnectTimeout` 与
+`ReadTimeout` 是不同异常类，三者均可区分。
+
+未配 `backup_server_roots` 时不发生 Failover，底层异常原样上抛。
+
+```python
+cfg = (
+    WopSdkConfig.builder()
+    .app_key("app_001").suite("WOP-RSA3072-SHA256")
+    .merchant_private_key(priv).platform_public_key(pub)
+    .server_root("https://gw-primary.example.com/gateway")
+    .backup_server_roots(("https://gw-backup1.example.com/gateway",))
+    .build()
+)
+```
+
 ## 向量自测
 
 黄金向量 fixture 位于 `tests/fixtures/crypto-vectors.json`（与网关真源字节级一致，

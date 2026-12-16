@@ -467,9 +467,7 @@ class WopClient:
             request_id=request_id,
             sub_mch_id=sub_mch_id,
         )
-        from .transports import failover_candidates, send_draft
-
-        response = self._send_with_failover(send_draft, failover_candidates, draft)
+        response = self._send_with_failover(draft)
         if not 200 <= response.status < 300:
             body_len = len(response.body or b"")
             raise WopGatewayResponseError(
@@ -479,7 +477,7 @@ class WopClient:
             )
         return self.verify_response(response.headers, response.body, path, method=draft.method)
 
-    def _send_with_failover(self, send_draft, failover_candidates, draft):
+    def _send_with_failover(self, draft):
         """按候选集投递，仅在 pre-send 失败时切下一台（§7.3/K4）。
 
         签名覆盖的是 path 而非 host，故同一份 draft 可投递到任意候选网关，
@@ -489,12 +487,13 @@ class WopClient:
         未配备用网关时不接管地址、直接单次投递：此路径不发生 Failover，
         底层异常原样上抛（与 Java/Go/PHP/.NET 一致，不包装成 K22 消息）。
         """
-        from .transports import TransportFailure
+        # 函数内 import：transports 反向依赖本模块的 RequestDraft，模块级会成环
+        from .transports import TransportFailure, failover_candidates, send_draft
 
         sdk_config = self._sdk_config
         candidates = failover_candidates(sdk_config.server_root, sdk_config.backup_server_roots)
         if len(candidates) <= 1:
-            return send_draft(self._transport, sdk_config.server_root, draft)
+            return send_draft(self._transport, candidates[0], draft)
         max_retry = sdk_config.http_client.max_retry_count
         max_attempts = 1 + min(max_retry, max(0, len(candidates) - 1))
         last: Optional[BaseException] = None
