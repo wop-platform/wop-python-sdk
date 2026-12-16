@@ -442,6 +442,278 @@
         }
       }
     },
+    "body_json": {
+      "analysis": "static",
+      "docstring": {
+        "parsed": [
+          {
+            "kind": "text",
+            "value": "\u8bf7\u6c42\u4f53 JSON \u7f16\u7801\uff08wop-specs \u9644\u5f55 O6\uff09\uff1a\u8bf7\u6c42\u4f53\u5bf9\u8c61 \u2192 \u7d27\u51d1 JSON \u6587\u672c\u3002\n\n- \u5341\u8fdb\u5236\uff08``Decimal``\uff09\u8f93\u51fa\u539f digits\u3001\u4e0d\u5e26\u6307\u6570\uff1bfloat \u4fdd\u6301 ``float.__repr__`` \u6700\u77ed\u5f80\u8fd4\u8868\u793a\uff08O6.1 / O6.2\uff09\uff1b\n- ``datetime`` / ``date`` \u8f93\u51fa ``yyyy-MM-dd HH:mm:ss[.SSS]`` / ``yyyy-MM-dd``\uff0c\u5e26\u65f6\u533a\u7684\u503c\u5148\u6362\u7b97\u5230 +08:00 \u5899\u949f\uff08O6.4\uff09\uff1b\n- \u6570\u503c\u4e0a\u754c\uff1a``Decimal`` \u6307\u6570\u7edd\u5bf9\u503c \u2264 9999\u3001``int`` \u5341\u8fdb\u5236\u4f4d\u6570 \u2264 4300\uff0c\u8d85\u51fa\u4e0e\u5176\u4f59\u65e0\u5fe0\u5b9e\u8868\u793a\u7684\u503c\uff08NaN / \u00b1Inf\u3001\n  \u4e0d\u652f\u6301\u7684\u7c7b\u578b\u6216\u952e\u3001\u5faa\u73af\u5f15\u7528\uff09\u4e00\u5e76\u629b ValueError / TypeError\uff08O6.3 / O6.5\uff09\u3002\n\nJSON \u517c\u5bb9\u503c\uff08None / bool / int / float / str / dict / list / tuple\uff09\u7684\u8f93\u51fa\u4e0e\n``json.dumps(value, separators=(\",\", \":\"), ensure_ascii=False)`` \u9010\u5b57\u7b26\u4e00\u81f4\u3002"
+          }
+        ],
+        "value": "\u8bf7\u6c42\u4f53 JSON \u7f16\u7801\uff08wop-specs \u9644\u5f55 O6\uff09\uff1a\u8bf7\u6c42\u4f53\u5bf9\u8c61 \u2192 \u7d27\u51d1 JSON \u6587\u672c\u3002\n\n- \u5341\u8fdb\u5236\uff08``Decimal``\uff09\u8f93\u51fa\u539f digits\u3001\u4e0d\u5e26\u6307\u6570\uff1bfloat \u4fdd\u6301 ``float.__repr__`` \u6700\u77ed\u5f80\u8fd4\u8868\u793a\uff08O6.1 / O6.2\uff09\uff1b\n- ``datetime`` / ``date`` \u8f93\u51fa ``yyyy-MM-dd HH:mm:ss[.SSS]`` / ``yyyy-MM-dd``\uff0c\u5e26\u65f6\u533a\u7684\u503c\u5148\u6362\u7b97\u5230 +08:00 \u5899\u949f\uff08O6.4\uff09\uff1b\n- \u6570\u503c\u4e0a\u754c\uff1a``Decimal`` \u6307\u6570\u7edd\u5bf9\u503c \u2264 9999\u3001``int`` \u5341\u8fdb\u5236\u4f4d\u6570 \u2264 4300\uff0c\u8d85\u51fa\u4e0e\u5176\u4f59\u65e0\u5fe0\u5b9e\u8868\u793a\u7684\u503c\uff08NaN / \u00b1Inf\u3001\n  \u4e0d\u652f\u6301\u7684\u7c7b\u578b\u6216\u952e\u3001\u5faa\u73af\u5f15\u7528\uff09\u4e00\u5e76\u629b ValueError / TypeError\uff08O6.3 / O6.5\uff09\u3002\n\nJSON \u517c\u5bb9\u503c\uff08None / bool / int / float / str / dict / list / tuple\uff09\u7684\u8f93\u51fa\u4e0e\n``json.dumps(value, separators=(\",\", \":\"), ensure_ascii=False)`` \u9010\u5b57\u7b26\u4e00\u81f4\u3002"
+      },
+      "is_class_private": false,
+      "is_deprecated": false,
+      "is_exported": false,
+      "is_imported": false,
+      "is_private": false,
+      "is_public": true,
+      "is_special": false,
+      "is_wildcard_exposed": false,
+      "kind": "module",
+      "members": {
+        "Any": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Any",
+          "path": "wop_sdk.body_json.Any",
+          "runtime": true,
+          "target_path": "typing.Any"
+        },
+        "Decimal": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Decimal",
+          "path": "wop_sdk.body_json.Decimal",
+          "runtime": true,
+          "target_path": "decimal.Decimal"
+        },
+        "List": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "List",
+          "path": "wop_sdk.body_json.List",
+          "runtime": true,
+          "target_path": "typing.List"
+        },
+        "Optional": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Optional",
+          "path": "wop_sdk.body_json.Optional",
+          "runtime": true,
+          "target_path": "typing.Optional"
+        },
+        "Set": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Set",
+          "path": "wop_sdk.body_json.Set",
+          "runtime": true,
+          "target_path": "typing.Set"
+        },
+        "Tuple": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Tuple",
+          "path": "wop_sdk.body_json.Tuple",
+          "runtime": true,
+          "target_path": "typing.Tuple"
+        },
+        "date": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "date",
+          "path": "wop_sdk.body_json.date",
+          "runtime": true,
+          "target_path": "datetime.date"
+        },
+        "datetime": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "datetime",
+          "path": "wop_sdk.body_json.datetime",
+          "runtime": true,
+          "target_path": "datetime.datetime"
+        },
+        "dumps": {
+          "analysis": "static",
+          "decorators": [],
+          "docstring": {
+            "parsed": [
+              {
+                "kind": "text",
+                "value": "\u8bf7\u6c42\u4f53\u5bf9\u8c61 \u2192 \u7d27\u51d1 JSON \u6587\u672c\uff1b\u7f16\u7801\u4e0d\u4e86\u7684\u503c\u629b ValueError / TypeError\u3002"
+              }
+            ],
+            "value": "\u8bf7\u6c42\u4f53\u5bf9\u8c61 \u2192 \u7d27\u51d1 JSON \u6587\u672c\uff1b\u7f16\u7801\u4e0d\u4e86\u7684\u503c\u629b ValueError / TypeError\u3002"
+          },
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": false,
+          "is_private": false,
+          "is_public": true,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "function",
+          "name": "dumps",
+          "parameters": [
+            {
+              "annotation": {
+                "cls": "ExprName",
+                "member": "dumps",
+                "name": "Any"
+              },
+              "default": null,
+              "kind": "positional or keyword",
+              "name": "value"
+            }
+          ],
+          "path": "wop_sdk.body_json.dumps",
+          "returns": {
+            "cls": "ExprName",
+            "member": "dumps",
+            "name": "str"
+          },
+          "runtime": true
+        },
+        "encode_basestring": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "encode_basestring",
+          "path": "wop_sdk.body_json.encode_basestring",
+          "runtime": true,
+          "target_path": "json.encoder.encode_basestring"
+        },
+        "math": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "math",
+          "path": "wop_sdk.body_json.math",
+          "runtime": true,
+          "target_path": "math"
+        },
+        "timedelta": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "timedelta",
+          "path": "wop_sdk.body_json.timedelta",
+          "runtime": true,
+          "target_path": "datetime.timedelta"
+        },
+        "timezone": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "timezone",
+          "path": "wop_sdk.body_json.timezone",
+          "runtime": true,
+          "target_path": "datetime.timezone"
+        }
+      },
+      "name": "body_json",
+      "path": "wop_sdk.body_json",
+      "runtime": true
+    },
     "canonical": {
       "analysis": "static",
       "docstring": {
@@ -750,10 +1022,10 @@
         "parsed": [
           {
             "kind": "text",
-            "value": "WopClient\uff1a\u534f\u8bae\u6838\u5fc3\u7f16\u6392\uff08spec \u00a72 \u6982\u5ff5 API \u7684 Python \u6620\u5c04\uff09\u3002\n\n- build_request\uff1a\u7ec4\u88c5\u534f\u8bae\u5934 + \u7b7e\u540d + \u53ef\u9009 L2 \u4fe1\u5c01 \u2192 RequestDraft\uff08\u96f6\u7f51\u7edc IO\uff09\uff1b\n- verify_response / verify_callback\uff1aF6 \u56fa\u5b9a\u987a\u5e8f\uff08\u7ed3\u6784\u524d\u7f6e\u6821\u9a8c \u2192 \u9a8c\u7b7e \u2192 digest \u590d\u6838 \u2192\n  DEK \u89e3\u5305 \u2192 alg \u65cf\u6bd4\u5bf9 \u2192 bulk \u89e3\u5bc6\uff09\uff0c\u5931\u8d25\u7edf\u4e00 VerifyResult(ok=False, reason, error)\uff0c\n  \u9a8c\u7b7e/\u89e3\u5bc6\u7c7b reason \u6a21\u7cca\uff08I7\uff09\uff0c\u683c\u5f0f/\u5b8c\u6574\u6027/\u4e00\u81f4\u6027\u7c7b reason \u660e\u786e\uff0810.2\uff09\u3002"
+            "value": "WopClient\uff1a\u534f\u8bae\u6838\u5fc3\u7f16\u6392\uff08spec \u00a72 \u6982\u5ff5 API \u7684 Python \u6620\u5c04\uff09\u3002\n\n- build_request\uff1a\u5f52\u4e00 body\uff08bytes/str \u539f\u6587\uff1bdataclass \u4e0e\u5176\u4f59\u503c\u7c7b\u578b\u7ecf body_json \u7f16\u7801\u7d27\u51d1 UTF-8 JSON\uff09\u2192\n  \u7ec4\u88c5\u534f\u8bae\u5934 + \u7b7e\u540d + \u53ef\u9009 L2 \u4fe1\u5c01 \u2192 RequestDraft\uff08\u96f6\u7f51\u7edc IO\uff09\uff1b\n- verify_response / verify_callback\uff1aF6 \u56fa\u5b9a\u987a\u5e8f\uff08\u7ed3\u6784\u524d\u7f6e\u6821\u9a8c \u2192 \u9a8c\u7b7e \u2192 digest \u590d\u6838 \u2192\n  DEK \u89e3\u5305 \u2192 alg \u65cf\u6bd4\u5bf9 \u2192 bulk \u89e3\u5bc6\uff09\uff0c\u5931\u8d25\u7edf\u4e00 VerifyResult(ok=False, reason, error)\uff0c\n  \u9a8c\u7b7e/\u89e3\u5bc6\u7c7b reason \u6a21\u7cca\uff08I7\uff09\uff0c\u683c\u5f0f/\u5b8c\u6574\u6027/\u4e00\u81f4\u6027\u7c7b reason \u660e\u786e\uff0810.2\uff09\u3002"
           }
         ],
-        "value": "WopClient\uff1a\u534f\u8bae\u6838\u5fc3\u7f16\u6392\uff08spec \u00a72 \u6982\u5ff5 API \u7684 Python \u6620\u5c04\uff09\u3002\n\n- build_request\uff1a\u7ec4\u88c5\u534f\u8bae\u5934 + \u7b7e\u540d + \u53ef\u9009 L2 \u4fe1\u5c01 \u2192 RequestDraft\uff08\u96f6\u7f51\u7edc IO\uff09\uff1b\n- verify_response / verify_callback\uff1aF6 \u56fa\u5b9a\u987a\u5e8f\uff08\u7ed3\u6784\u524d\u7f6e\u6821\u9a8c \u2192 \u9a8c\u7b7e \u2192 digest \u590d\u6838 \u2192\n  DEK \u89e3\u5305 \u2192 alg \u65cf\u6bd4\u5bf9 \u2192 bulk \u89e3\u5bc6\uff09\uff0c\u5931\u8d25\u7edf\u4e00 VerifyResult(ok=False, reason, error)\uff0c\n  \u9a8c\u7b7e/\u89e3\u5bc6\u7c7b reason \u6a21\u7cca\uff08I7\uff09\uff0c\u683c\u5f0f/\u5b8c\u6574\u6027/\u4e00\u81f4\u6027\u7c7b reason \u660e\u786e\uff0810.2\uff09\u3002"
+        "value": "WopClient\uff1a\u534f\u8bae\u6838\u5fc3\u7f16\u6392\uff08spec \u00a72 \u6982\u5ff5 API \u7684 Python \u6620\u5c04\uff09\u3002\n\n- build_request\uff1a\u5f52\u4e00 body\uff08bytes/str \u539f\u6587\uff1bdataclass \u4e0e\u5176\u4f59\u503c\u7c7b\u578b\u7ecf body_json \u7f16\u7801\u7d27\u51d1 UTF-8 JSON\uff09\u2192\n  \u7ec4\u88c5\u534f\u8bae\u5934 + \u7b7e\u540d + \u53ef\u9009 L2 \u4fe1\u5c01 \u2192 RequestDraft\uff08\u96f6\u7f51\u7edc IO\uff09\uff1b\n- verify_response / verify_callback\uff1aF6 \u56fa\u5b9a\u987a\u5e8f\uff08\u7ed3\u6784\u524d\u7f6e\u6821\u9a8c \u2192 \u9a8c\u7b7e \u2192 digest \u590d\u6838 \u2192\n  DEK \u89e3\u5305 \u2192 alg \u65cf\u6bd4\u5bf9 \u2192 bulk \u89e3\u5bc6\uff09\uff0c\u5931\u8d25\u7edf\u4e00 VerifyResult(ok=False, reason, error)\uff0c\n  \u9a8c\u7b7e/\u89e3\u5bc6\u7c7b reason \u6a21\u7cca\uff08I7\uff09\uff0c\u683c\u5f0f/\u5b8c\u6574\u6027/\u4e00\u81f4\u6027\u7c7b reason \u660e\u786e\uff0810.2\uff09\u3002"
       },
       "is_class_private": false,
       "is_deprecated": false,
@@ -765,6 +1037,142 @@
       "is_wildcard_exposed": false,
       "kind": "module",
       "members": {
+        "Any": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Any",
+          "path": "wop_sdk.client.Any",
+          "runtime": true,
+          "target_path": "typing.Any"
+        },
+        "BodyInput": {
+          "analysis": "static",
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": false,
+          "is_private": false,
+          "is_public": true,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "attribute",
+          "labels": [
+            "module-attribute"
+          ],
+          "name": "BodyInput",
+          "path": "wop_sdk.client.BodyInput",
+          "runtime": true,
+          "value": {
+            "cls": "ExprSubscript",
+            "left": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "Union"
+            },
+            "slice": {
+              "cls": "ExprTuple",
+              "elements": [
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "bytes"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "str"
+                },
+                {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dict"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "Any"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "Any"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "list"
+                  },
+                  "slice": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Any"
+                  }
+                },
+                {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "Any"
+                      },
+                      "..."
+                    ],
+                    "implicit": true
+                  }
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "_DataclassInstance"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "Decimal"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "datetime"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "date"
+                }
+              ],
+              "implicit": true
+            }
+          }
+        },
         "Callable": {
           "analysis": "static",
           "inherited": false,
@@ -781,6 +1189,23 @@
           "path": "wop_sdk.client.Callable",
           "runtime": true,
           "target_path": "typing.Callable"
+        },
+        "ClassVar": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "ClassVar",
+          "path": "wop_sdk.client.ClassVar",
+          "runtime": true,
+          "target_path": "typing.ClassVar"
         },
         "ConfigurationError": {
           "analysis": "static",
@@ -845,6 +1270,23 @@
               "implicit": true
             }
           }
+        },
+        "Decimal": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Decimal",
+          "path": "wop_sdk.client.Decimal",
+          "runtime": true,
+          "target_path": "decimal.Decimal"
         },
         "DecryptError": {
           "analysis": "static",
@@ -947,6 +1389,23 @@
           "path": "wop_sdk.client.PLATFORM_INBOUND_USER_ID",
           "runtime": true,
           "target_path": "wop_sdk.sm2crypto.PLATFORM_INBOUND_USER_ID"
+        },
+        "Protocol": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Protocol",
+          "path": "wop_sdk.client.Protocol",
+          "runtime": true,
+          "target_path": "typing.Protocol"
         },
         "ProtocolFormatError": {
           "analysis": "static",
@@ -1750,10 +2209,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
+                    "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\nbody \u8f93\u5165\u4e09\u7c7b\uff1aNone/\u7701\u7565/\u7a7a bytes/\u7a7a str = \u65e0 body\uff08digest \u5934\u7f3a\u5e2d\uff0cD2\uff09\uff1b\nbytes/str \u6309 UTF-8 \u539f\u6587\u76f4\u4f20\uff08\u4e0d\u52a0 JSON \u5f15\u53f7\uff09\uff1bdataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001\ndatetime\u3001date \u7ecf body_json \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON \u540e\u4f5c\u4e3a wire body\u3002\u4e0d\u53ef\u7f16\u7801\u6216\u7f16\u7801\n\u5931\u8d25\u6784\u9020\u5373\u629b ConfigurationError\uff0c\u53d1\u751f\u5728\u7b7e\u540d\u4e0e\u7f51\u7edc IO \u4e4b\u524d\u3002\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
                   }
                 ],
-                "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
+                "value": "\u6784\u9020\u8bf7\u6c42\uff08F9\uff09\uff1a\u534f\u8bae\u5934\u7ec4\u88c5 \u2192 L2 \u53ef\u9009\u5c01\u88c5 \u2192 canonicalRequest \u2192 \u7b7e\u540d\u3002\n\nbody \u8f93\u5165\u4e09\u7c7b\uff1aNone/\u7701\u7565/\u7a7a bytes/\u7a7a str = \u65e0 body\uff08digest \u5934\u7f3a\u5e2d\uff0cD2\uff09\uff1b\nbytes/str \u6309 UTF-8 \u539f\u6587\u76f4\u4f20\uff08\u4e0d\u52a0 JSON \u5f15\u53f7\uff09\uff1bdataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001\ndatetime\u3001date \u7ecf body_json \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON \u540e\u4f5c\u4e3a wire body\u3002\u4e0d\u53ef\u7f16\u7801\u6216\u7f16\u7801\n\u5931\u8d25\u6784\u9020\u5373\u629b ConfigurationError\uff0c\u53d1\u751f\u5728\u7b7e\u540d\u4e0e\u7f51\u7edc IO \u4e4b\u524d\u3002\ntimestamp_ms / nonce \u4e3a\u786e\u5b9a\u6027\u94a9\u5b50\uff08\u91cd\u653e/\u8054\u8c03\u7528\uff1b\u955c\u50cf Go WithTimestamp/\nWithNonce\uff09\u3002\u968f\u673a\u6d41\u6d88\u8d39\u987a\u5e8f\u5408\u540c\uff08wop-specs/interop/v1\uff09\uff1a\n[16B nonce \u6c60][CEK][12B IV][k\u2026]\u2014\u2014nonce \u6ce8\u5165\u65f6\u8df3\u8fc7 nonce \u6c60\u6bb5\u3002\nrequest_id \u4e3a\u5546\u6237\u8bf7\u6c42\u6807\u8bc6\uff08\u9644\u5f55 I\uff1ax-wop-request-id \u900f\u4f20\u5934\uff0c\u6052\u4e0d\u5165\u7b7e\uff1b\n\u987b\u4e3a\u4e0d\u542b\u4e2a\u4eba\u6570\u636e\u7684\u4e0d\u900f\u660e\u5173\u8054\u6807\u8bc6\uff09\uff1b\u672a\u4f20/\u7a7a\u767d \u2192 \u7f3a\u7701\u751f\u6210 UUID \u53bb\u8fde\u5b57\u7b26\n\uff08\u5934\u6052\u5b58\u5728\uff09\uff0c\u663e\u5f0f\u4f20\u503c trim \u540e\u539f\u503c\u4e0a\u884c\uff0c\u63a7\u5236\u5b57\u7b26\uff08trim \u524d\u626b\u63cf\uff09\u4e0e\u8d85\u957f\n\uff08trim \u540e UTF-8 \u5b57\u8282 > 128\uff09\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7\nrequest_id \u53c2\u6570\uff08\u540c\u89e3\u6790\u94fe\u3001\u6052\u4e0d\u5165\u7b7e\uff09\uff1b\u53cc\u6765\u6e90\u540c\u4f20\u6784\u9020\u5373\u62d2\uff08configuration\uff09\u3002\nsub_mch_id \u4e3a ISV \u5b50\u5546\u6237\u8eab\u4efd\uff08D-13\uff0c\u503c = \u5b50\u5546\u6237 plf_co_id\uff09\uff1a\u7b7e\u540d\u524d\u5199\u5165\nx-wop-sub-mch-id \u5e76\u81ea\u52a8\u7eb3\u5165 signedHeaders\uff1b\u672a\u4f20/\u7a7a\u767d = \u5e94\u7528\u81ea\u8eab\u8eab\u4efd\uff08\u5934\u7f3a\u5e2d\uff0c\n\u4e0e\u65e7\u7248\u9010\u5b57\u8282\u4e00\u81f4\uff0cAC-20\uff09\u3002\u987b\u4e3a\u53ef\u6253\u5370 ASCII\u3001\u65e0\u5185\u90e8\u7a7a\u767d\u3001trim \u540e \u2264128 \u5b57\u7b26\uff0c\n\u8fdd\u89c4\u6784\u9020\u5373\u62d2\u3002extra_headers \u643a\u5e26\u8be5\u5934\u7b49\u4ef7 sub_mch_id \u53c2\u6570\uff0c\u53cc\u6765\u6e90\u540c\u4f20\u5373\u62d2\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -1803,7 +2262,7 @@
                     "slice": {
                       "cls": "ExprName",
                       "member": "build_request",
-                      "name": "object"
+                      "name": "BodyInput"
                     }
                   },
                   "default": "None",
@@ -2014,10 +2473,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002"
+                    "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\nbody \u8f93\u5165\u57df\u4e0e build_request \u76f8\u540c\uff1a\u7a7a bytes/\u7a7a str = \u65e0 body\uff1bbytes/str \u539f\u6587\uff1b\ndataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001datetime\u3001date \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON\u3002"
                   }
                 ],
-                "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002"
+                "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\nbody \u8f93\u5165\u57df\u4e0e build_request \u76f8\u540c\uff1a\u7a7a bytes/\u7a7a str = \u65e0 body\uff1bbytes/str \u539f\u6587\uff1b\ndataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001datetime\u3001date \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -2065,33 +2524,9 @@
                       "name": "Optional"
                     },
                     "slice": {
-                      "cls": "ExprSubscript",
-                      "left": {
-                        "cls": "ExprName",
-                        "member": "execute",
-                        "name": "Union"
-                      },
-                      "slice": {
-                        "cls": "ExprTuple",
-                        "elements": [
-                          {
-                            "cls": "ExprName",
-                            "member": "execute",
-                            "name": "bytes"
-                          },
-                          {
-                            "cls": "ExprName",
-                            "member": "execute",
-                            "name": "str"
-                          },
-                          {
-                            "cls": "ExprName",
-                            "member": "execute",
-                            "name": "dict"
-                          }
-                        ],
-                        "implicit": true
-                      }
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "BodyInput"
                     }
                   },
                   "default": "None",
@@ -2844,6 +3279,23 @@
           "runtime": true,
           "target_path": "wop_sdk.errors.WopSdkError"
         },
+        "asdict": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "asdict",
+          "path": "wop_sdk.client.asdict",
+          "runtime": true,
+          "target_path": "dataclasses.asdict"
+        },
         "b64url_encode": {
           "analysis": "static",
           "inherited": false,
@@ -2860,6 +3312,23 @@
           "path": "wop_sdk.client.b64url_encode",
           "runtime": true,
           "target_path": "wop_sdk.encoding.b64url_encode"
+        },
+        "body_json": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "body_json",
+          "path": "wop_sdk.client.body_json",
+          "runtime": true,
+          "target_path": "wop_sdk.body_json"
         },
         "build_canonical": {
           "analysis": "static",
@@ -2929,7 +3398,7 @@
           "runtime": true,
           "target_path": "dataclasses.dataclass"
         },
-        "json": {
+        "date": {
           "analysis": "static",
           "inherited": false,
           "is_class_private": false,
@@ -2941,10 +3410,44 @@
           "is_special": false,
           "is_wildcard_exposed": true,
           "kind": "alias",
-          "name": "json",
-          "path": "wop_sdk.client.json",
+          "name": "date",
+          "path": "wop_sdk.client.date",
           "runtime": true,
-          "target_path": "json"
+          "target_path": "datetime.date"
+        },
+        "datetime": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "datetime",
+          "path": "wop_sdk.client.datetime",
+          "runtime": true,
+          "target_path": "datetime.datetime"
+        },
+        "is_dataclass": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "is_dataclass",
+          "path": "wop_sdk.client.is_dataclass",
+          "runtime": true,
+          "target_path": "dataclasses.is_dataclass"
         },
         "load_rsa_private_key": {
           "analysis": "static",

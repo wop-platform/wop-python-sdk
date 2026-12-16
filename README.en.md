@@ -74,6 +74,37 @@ the header is absent and the header set/signature are byte-identical to earlier 
 both is rejected. The header takes effect only when the gateway sub-merchant gray gate is
 open for the app and the app is an ISV app (`app_type=20`).
 
+## Request Body Input
+
+The `body` argument of `build_request` / `execute` accepts three kinds of input:
+
+- `None`, omitted, empty `bytes`, or empty `str`: no body, so `x-wop-content-digest`
+  is absent (D2);
+- `bytes` / `str`: sent as UTF-8 bytes verbatim, never wrapped in JSON quotes
+  (existing callers' wire bytes stay unchanged);
+- dataclass, `dict`, `list`, `tuple`, `Decimal`, `datetime`, `date`: encoded as compact
+  UTF-8 JSON and used as the wire body, then entering the existing digest, signing, and
+  L2 encryption path.
+
+Encoding rules (`wop-specs` appendix O6):
+
+- `Decimal` keeps its digits and never uses an exponent: `Decimal("1.10")` → `1.10`,
+  `Decimal("1E+21")` → `1000000000000000000000`;
+- `float` keeps its shortest round-trip form; the SDK does not rewrite it;
+- `datetime` → `yyyy-MM-dd HH:mm:ss`; `.SSS` is appended when the sub-second part is
+  non-zero (finer digits are truncated). Values with a time zone are converted to UTC+8;
+  values without one are printed as is. `date` → `yyyy-MM-dd`;
+- SDK numeric bounds: a `Decimal` whose exponent magnitude exceeds 9999 and an `int` with more than
+  4300 digits are rejected too (the expanded length is decided by the input);
+- `NaN`, `±Inf`, circular references, and types not listed above have no faithful JSON
+  form and are rejected as unencodable input.
+
+Plain class instances, `set`, circular references, and other unencodable inputs raise
+`ConfigurationError` before signing and before any network IO. An empty body combined
+with `level="L2"` is rejected at construction (L2 never encrypts empty plaintext). The
+response direction (`verify_response` / `verify_callback`) still accepts raw `bytes` /
+`str` only.
+
 ## Key Preparation
 
 Keys are passed as strings (PEM or single-line Base64) and parsed inside the SDK

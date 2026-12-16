@@ -68,6 +68,28 @@ SDK 在签名前写入 `x-wop-sub-mch-id`，并自动纳入 `x-wop-sign` 的 sig
 与旧版逐字节一致（AC-20）。`extra_headers` 携带该头等价于参数；双来源同传构造即拒。
 该头仅在网关子商户灰度放行且应用为 ISV 应用（`app_type=20`）时生效。
 
+## 请求 body 输入
+
+`build_request` / `execute` 的 `body` 接受三类输入：
+
+- `None`、省略、空 `bytes`、空 `str`：无 body，`x-wop-content-digest` 缺席（D2）；
+- `bytes` / `str`：按 UTF-8 原文直传，不做 JSON 引号包裹（既有调用方线上字节不变）；
+- dataclass、`dict`、`list`、`tuple`、`Decimal`、`datetime`、`date`：以紧凑 UTF-8 JSON 编码后作为
+  wire body，再进入摘要、签名与 L2 加密链路。
+
+编码规则（`wop-specs` 附录 O6）：
+
+- `Decimal` 按原数字输出，不带指数：`Decimal("1.10")` → `1.10`，`Decimal("1E+21")` → `1000000000000000000000`；
+- `float` 保持最短往返表示，SDK 不改写；
+- `datetime` → `yyyy-MM-dd HH:mm:ss`，亚秒非零时追加 `.SSS`（更细部分截断）。带时区的值换算到
+  UTC+8，不带时区的值原样输出；`date` → `yyyy-MM-dd`；
+- SDK 数值上界：`Decimal` 指数绝对值超过 9999、`int` 超过 4300 位同样拒绝（平铺展开的长度由输入决定）；
+- `NaN`、`±Inf`、循环引用与上列之外的类型没有忠实的 JSON 表示，按不可编码输入拒绝。
+
+普通类实例、`set`、循环引用等不可编码输入在签名与任何网络 IO 之前抛
+`ConfigurationError`。空 body 与 `level="L2"` 组合构造即拒（L2 不加密空明文）。
+响应方向 `verify_response` / `verify_callback` 仍只接收原始 `bytes` / `str`。
+
 ## 密钥准备
 
 密钥入参为字符串（PEM 或 Base64 单行），SDK 内部解析（D12 分发契约）：

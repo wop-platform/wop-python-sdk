@@ -1,24 +1,27 @@
 # -*- coding: utf-8 -*-
 """WopClient：协议核心编排（spec §2 概念 API 的 Python 映射）。
 
-- build_request：组装协议头 + 签名 + 可选 L2 信封 → RequestDraft（零网络 IO）；
+- build_request：归一 body（bytes/str 原文；dataclass 与其余值类型经 body_json 编码紧凑 UTF-8 JSON）→
+  组装协议头 + 签名 + 可选 L2 信封 → RequestDraft（零网络 IO）；
 - verify_response / verify_callback：F6 固定顺序（结构前置校验 → 验签 → digest 复核 →
   DEK 解包 → alg 族比对 → bulk 解密），失败统一 VerifyResult(ok=False, reason, error)，
   验签/解密类 reason 模糊（I7），格式/完整性/一致性类 reason 明确（10.2）。
 """
-import json
 import logging
 import os
 import threading
 import time
 import uuid
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Dict, Optional, Union
+from dataclasses import asdict, dataclass, is_dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Optional, Protocol, Union
 
 if TYPE_CHECKING:
     from .config._models import WopSdkConfig
     from .transports import Transport
 
+from . import body_json
 from .canonical import build_canonical, canonical_headers
 from .digest import build_digest_header, verify_digest_header
 from .encoding import b64url_encode
@@ -47,6 +50,13 @@ from .sm2crypto import PLATFORM_INBOUND_USER_ID, Sm2Ops, sm2_derive_public_hex
 from .suites import Suite, parse_suite
 
 Csprng = Callable[[int], bytes]
+
+
+class _DataclassInstance(Protocol):
+    __dataclass_fields__: ClassVar[dict[str, Any]]
+
+
+BodyInput = Union[bytes, str, dict[Any, Any], list[Any], tuple[Any, ...], _DataclassInstance, Decimal, datetime, date]
 
 _LEVELS = ("L0", "L2")
 _DEK_PREFIX = "L2;dek="
@@ -101,7 +111,7 @@ def resolve_sub_mch_id(raw: Optional[str]) -> Optional[str]:
     if not isinstance(raw, str):
         # J2 构造即拒：非 str（如数值型 plf_co_id）不得被 str() 归一后静默入签
         raise ConfigurationError(
-            "subMchId 须为字符串（子商户 plf_co_id），实际 %s" % type(raw).__name__
+            f"subMchId 须为字符串（子商户 plf_co_id），实际 {type(raw).__name__}"
         )
     for ch in raw:
         if ord(ch) < 0x20 or ord(ch) > 0x7E:
@@ -256,7 +266,7 @@ class WopClient:
         self,
         method: str,
         path: str,
-        body: Optional[object] = None,
+        body: Optional[BodyInput] = None,
         *,
         level: str = "L0",
         query_string: str = "",
@@ -269,6 +279,10 @@ class WopClient:
     ) -> RequestDraft:
         """构造请求（F9）：协议头组装 → L2 可选封装 → canonicalRequest → 签名。
 
+        body 输入三类：None/省略/空 bytes/空 str = 无 body（digest 头缺席，D2）；
+        bytes/str 按 UTF-8 原文直传（不加 JSON 引号）；dataclass、dict、list、tuple、Decimal、
+        datetime、date 经 body_json 编码为紧凑 UTF-8 JSON 后作为 wire body。不可编码或编码
+        失败构造即抛 ConfigurationError，发生在签名与网络 IO 之前。
         timestamp_ms / nonce 为确定性钩子（重放/联调用；镜像 Go WithTimestamp/
         WithNonce）。随机流消费顺序合同（wop-specs/interop/v1）：
         [16B nonce 池][CEK][12B IV][k…]——nonce 注入时跳过 nonce 池段。
@@ -328,11 +342,12 @@ class WopClient:
         wire: Optional[bytes] = None
         encrypt_header: Optional[str] = None
         if level == "L2":
-            wire, encrypt_header = seal_l2(
-                self._suite, self._wrap_pub, self._normalize_body(body), self._csprng
-            )
-        elif body is not None:
-            wire = self._normalize_body(body)
+            plaintext = self._normalize_body(body)
+            if not plaintext:
+                raise ConfigurationError("L2 封装需要明文 body")
+            wire, encrypt_header = seal_l2(self._suite, self._wrap_pub, plaintext, self._csprng)
+        else:
+            wire = self._normalize_body(body) or None
 
         headers: Dict[str, str] = {
             "x-wop-appkey": self._config.app_key,
@@ -380,16 +395,26 @@ class WopClient:
         return RequestDraft(safe_method, path, out, wire, level)
 
     @staticmethod
-    def _normalize_body(body: Optional[object]) -> bytes:
+    def _normalize_body(body: Optional[BodyInput]) -> bytes:
         if body is None:
-            raise ConfigurationError("L2 封装需要明文 body")
+            return b""
         if isinstance(body, bytes):
             return body
         if isinstance(body, str):
-            return body.encode("utf-8")
-        if isinstance(body, dict):
-            return json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-        raise ConfigurationError("body 仅接受 bytes/str/dict，实际 %r" % type(body).__name__)
+            try:
+                return body.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ConfigurationError(f"body 文本不是合法 UTF-8：{exc}") from exc
+        is_dc = is_dataclass(body) and not isinstance(body, type)
+        if not (is_dc or isinstance(body, (dict, list, tuple, Decimal, datetime, date))):
+            raise ConfigurationError(
+                f"body 仅接受 bytes/str/dataclass/dict/list/tuple/Decimal/datetime/date，实际 {type(body).__name__}"
+            )
+        try:
+            value: object = asdict(body) if is_dc else body
+            return body_json.dumps(value).encode("utf-8")
+        except (TypeError, ValueError, RecursionError, MemoryError, OverflowError) as exc:
+            raise ConfigurationError(f"body JSON 编码失败：{exc}") from exc
 
     # ---------- 入向 ----------
 
@@ -419,13 +444,17 @@ class WopClient:
         self,
         method: str,
         path: str,
-        body: Optional[Union[bytes, str, dict]] = None,
+        body: Optional[BodyInput] = None,
         *,
         level: str = "L0",
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
     ) -> VerifyResult:
-        """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。"""
+        """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。
+
+        body 输入域与 build_request 相同：空 bytes/空 str = 无 body；bytes/str 原文；
+        dataclass、dict、list、tuple、Decimal、datetime、date 编码为紧凑 UTF-8 JSON。
+        """
         if self._transport is None or self._sdk_config is None:
             raise ConfigurationError("execute 需要经 from_config/default_client 构造的客户端")
         validate_api_path(path)

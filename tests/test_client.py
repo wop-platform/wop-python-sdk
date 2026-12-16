@@ -3,6 +3,8 @@
 回调验证、L0/L2 全链路 roundtrip、幂等。"""
 import hashlib
 import json
+import threading
+from dataclasses import asdict, dataclass
 
 import pytest
 
@@ -12,13 +14,31 @@ from wop_sdk.client import RequestDraft, WopClient, WopConfig
 from wop_sdk.digest import build_digest_header
 from wop_sdk.encoding import b64url_encode
 from wop_sdk.errors import ConfigurationError
-from wop_sdk.envelope import seal_l2
+from wop_sdk.envelope import open_l2, seal_l2
+from wop_sdk.keys import load_rsa_private_key
 from wop_sdk.signature import sign
 from wop_sdk.sm2crypto import PLATFORM_INBOUND_USER_ID, Sm2Ops
 
 RSA_REQ = "WOP-RSA3072-SHA256"
 SM_REQ = "WOP-SM2-SM3"
 PATH = "/gateway/order.create"
+
+
+@dataclass
+class _Buyer:
+    name: str
+
+
+@dataclass
+class _Order:
+    order_id: int
+    buyer: _Buyer
+
+
+@dataclass
+class _LockedOrder:
+    order_id: int
+    lock: object
 
 
 @pytest.fixture(scope="module")
@@ -198,6 +218,100 @@ class TestBuildRequestL2:
         assert draft.headers["x-wop-encrypt"].startswith("L2;dek=")
         assert draft.headers["x-wop-content-digest"].startswith("sm3 ")
         assert len(draft.headers["x-wop-sign"].split("/")[3]) == 86  # SM2 恒 86 字符
+
+
+class TestBodyInput:
+    @pytest.mark.parametrize(
+        ("body", "expected", "decoded"),
+        [
+            (b'{"orderId":42}', b'{"orderId":42}', None),
+            ('{"orderId":42}', b'{"orderId":42}', None),
+            ({"orderId": 42, "note": "中文"}, '{"orderId":42,"note":"中文"}'.encode(), {"orderId": 42, "note": "中文"}),
+            ([1, "二", {"k": None}], b'[1,"\xe4\xba\x8c",{"k":null}]', [1, "二", {"k": None}]),
+            ((1, "二"), b'[1,"\xe4\xba\x8c"]', [1, "二"]),
+        ],
+    )
+    def test_raw_and_json_container_bodies(self, rsa_client, body, expected, decoded):
+        draft = rsa_client.build_request("POST", PATH, body)
+        assert draft.wire_body == expected
+        if isinstance(body, str):
+            assert not draft.wire_body.startswith(b'"')  # 原文直传，绝不加 JSON 引号
+        if decoded is not None:
+            assert json.loads(draft.wire_body) == decoded
+        tag, hexval = draft.headers["x-wop-content-digest"].split(" ")
+        assert tag == "sha-256"
+        assert hexval == hashlib.sha256(expected).hexdigest()
+
+    def test_dataclass_nested_and_cjk_encoded_compact_json(self, rsa_client):
+        order = _Order(order_id=7, buyer=_Buyer(name="张三"))
+        expected = json.dumps(
+            asdict(order), separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+        draft = rsa_client.build_request("POST", PATH, order)
+        assert draft.wire_body == expected
+        assert json.loads(draft.wire_body) == asdict(order)
+        tag, hexval = draft.headers["x-wop-content-digest"].split(" ")
+        assert hexval == hashlib.sha256(expected).hexdigest()
+
+    @pytest.mark.parametrize("body", [None, b"", ""])
+    def test_no_body_inputs_have_no_digest_header(self, rsa_client, body):
+        draft = rsa_client.build_request("POST", PATH, body)
+        assert draft.wire_body is None
+        assert "x-wop-content-digest" not in draft.headers
+        assert "content-type" not in draft.headers
+
+    @pytest.mark.parametrize("body", [None, b"", ""])
+    def test_l2_empty_body_rejected(self, rsa_client, body):
+        with pytest.raises(ConfigurationError, match="L2 封装需要明文 body"):
+            rsa_client.build_request("POST", PATH, body, level="L2")
+
+    def test_unserializable_body_rejected_before_signing(self, rsa_client):
+        class Plain:
+            pass
+
+        cyclic = []
+        cyclic.append(cyclic)
+        for body in (Plain(), _Order, {1, 2}, cyclic):
+            with pytest.raises(ConfigurationError, match="body"):
+                rsa_client.build_request("POST", PATH, body)
+
+    def test_normalization_failure_consumes_no_signature_call(self, rsa_client, monkeypatch):
+        sign_calls = []
+        monkeypatch.setattr(client_mod, "sign", lambda *args, **kwargs: sign_calls.append(args))
+        cyclic = []
+        cyclic.append(cyclic)
+        for body in (object(), cyclic, _LockedOrder(order_id=1, lock=threading.Lock())):
+            with pytest.raises(ConfigurationError, match="body"):
+                rsa_client.build_request("POST", PATH, body)
+        assert not sign_calls
+
+    def test_non_deepcopyable_dataclass_field_rejected(self, rsa_client):
+        with pytest.raises(ConfigurationError, match="body JSON 编码失败") as exc:
+            rsa_client.build_request("POST", PATH, _LockedOrder(order_id=1, lock=threading.Lock()))
+        assert "cannot pickle" in str(exc.value)
+
+    def test_self_referential_dataclass_rejected(self, rsa_client):
+        @dataclass
+        class _Node:
+            next: object = None
+
+        node = _Node()
+        node.next = node
+        with pytest.raises(ConfigurationError, match="body JSON 编码失败") as exc:
+            rsa_client.build_request("POST", PATH, node)
+        assert "maximum recursion depth" in str(exc.value)
+
+    def test_l2_dataclass_plaintext_is_json_bytes(self, rsa_client, vec_keys):
+        order = _Order(order_id=7, buyer=_Buyer(name="张三"))
+        expected = json.dumps(
+            asdict(order), separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+        draft = rsa_client.build_request("POST", PATH, order, level="L2")
+        dek = draft.headers["x-wop-encrypt"][len("L2;dek="):]
+        priv = load_rsa_private_key(vec_keys["rsa3072"]["privatePkcs8B64"], 3072)
+        assert open_l2(rsa_client._suite, priv, draft.wire_body, dek) == expected
+        tag, hexval = draft.headers["x-wop-content-digest"].split(" ")
+        assert hexval == hashlib.sha256(draft.wire_body).hexdigest()
 
 
 class TestConfigValidation:

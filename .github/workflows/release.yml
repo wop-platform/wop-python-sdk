@@ -33,7 +33,7 @@ jobs:
           python -m pip install --upgrade pip
           # 与 ci.yml 保持一致：pytest/pytest-bdd 属测试工具链而非运行时依赖，CI 显式安装；
           # coverage[toml]：py<3.11 需 tomli 才能读 pyproject.toml 的 coverage 配置
-          pip install -e '.[httpx]' pytest pytest-bdd pytest-cov 'coverage[toml]'
+          pip install -e '.[httpx]' pytest pytest-bdd pytest-cov 'coverage[toml]' packaging
       - name: Test with coverage gate (line+branch ≥ 98%, must pass before publish)
         run: python -m pytest --cov=wop_sdk --cov-branch --cov-fail-under=98
       - name: Build sdist and wheel
@@ -53,9 +53,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          # PEP 440 预发布（a / b / rc / dev）带 --prerelease：否则 rc 显示成正式版并挂上 Latest
+          release_flags=(--title "wop-python-sdk ${VERSION}" --generate-notes)
+          if python -c 'import sys; from packaging.version import Version; sys.exit(0 if Version(sys.argv[1]).is_prerelease else 1)' "$VERSION"; then
+            release_flags+=(--prerelease)
+          fi
           if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" \
-              --title "wop-python-sdk ${VERSION}" --generate-notes dist/*
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" "${release_flags[@]}" dist/*
           fi
