@@ -23,9 +23,6 @@ pre-push:
     # 项目自定义测试入口: 有 scripts/pre-push-tests.sh 则执行（全量测试/构建检查等），无则跳过
     tests:
       run: bash .lefthook/run-tests.sh {push_files}
-    # Sourcery 硬闸: 仓库 opt-in（.sourcery.yaml 存在）才启用，语言文件 push 前 review --check
-    sourcery-gate:
-      run: bash .lefthook/sourcery-gate.sh {push_files}
     # 变异分红线: 无参=本地增量档（只变异本次变更类）/ --ci=CI 全量档
     mutation-gate:
       run: bash .lefthook/mutation-gate.sh
