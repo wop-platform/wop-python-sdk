@@ -86,7 +86,8 @@ def validate_gateway_url(value: str, field_name: str) -> str:
         raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}") from exc
     path = parsed.path or ""
     normalized = "https://" + host.lower()
-    if port is not None:
+    # 显式默认端口与省略等价（https://gw:443 ≡ https://gw）
+    if port is not None and port != 443:
         normalized += f":{port}"
     normalized += path
     if normalized.endswith("/"):
