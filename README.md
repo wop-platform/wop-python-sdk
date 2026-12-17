@@ -161,6 +161,19 @@ cfg = (
 )
 ```
 
+## 请求级网关覆盖（server_root）
+
+`execute` 支持 `server_root` 参数按笔覆盖目标网关（§6.1/K3）：提供（trim 后非空）时
+本笔候选集 = `[归一化覆盖地址]`，备用网关与重试全部关闭，失败异常原样上抛（不包装
+K22 消息）。覆盖值与加载期 `serverRoot` 同口径校验归一（HTTPS、拒 query/fragment、
+host 小写、去显式 `:443`、去尾 `/`），非法值调用期即抛 `ConfigurationError`；trim 后
+为空 = 未覆盖。签名请求只构建一次，与不覆盖时逐字节等价（签名覆盖 path 不含 host）。
+
+```python
+result = client.execute("POST", "/gateway/order/create", body,
+                        server_root="https://gw-other.example.com/gateway")
+```
+
 ## 向量自测
 
 黄金向量 fixture 位于 `tests/fixtures/crypto-vectors.json`（与网关真源字节级一致，

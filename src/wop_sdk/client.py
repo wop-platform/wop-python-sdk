@@ -26,7 +26,7 @@ from .canonical import build_canonical, canonical_headers
 from .digest import build_digest_header, verify_digest_header
 from .encoding import b64url_encode
 from .envelope import open_l2, seal_l2
-from .config._validator import validate_api_path
+from .config._validator import validate_api_path, validate_gateway_url
 from .errors import (
     ConfigurationError,
     DecryptError,
@@ -479,15 +479,22 @@ class WopClient:
         level: str = "L0",
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        server_root: Optional[str] = None,
     ) -> VerifyResult:
         """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。
 
         body 输入域与 build_request 相同：空 bytes/空 str = 无 body；bytes/str 原文；
         dataclass、dict、list、tuple、Decimal、datetime、date 编码为紧凑 UTF-8 JSON。
+        server_root 请求级网关覆盖（§6.1/K3）：trim 后非空时候选集 = [归一化覆盖地址]，
+        本笔关闭备用网关与重试，失败异常原样上抛（不包装 K22）；校验/归一化口径与
+        加载期 serverRoot 相同，非法抛 configuration。trim 后为空 = 未覆盖。
         """
         if self._transport is None or self._sdk_config is None:
             raise ConfigurationError("execute 需要经 from_config/default_client 构造的客户端")
         validate_api_path(path)
+        override_root = None
+        if server_root is not None and server_root.strip():
+            override_root = validate_gateway_url(server_root, "serverRoot")
         draft = self.build_request(
             method,
             path,
@@ -497,7 +504,7 @@ class WopClient:
             request_id=request_id,
             sub_mch_id=sub_mch_id,
         )
-        response = self._send_with_failover(draft)
+        response = self._send_with_failover(draft, override_root)
         if not 200 <= response.status < 300:
             body_len = len(response.body or b"")
             raise WopGatewayResponseError(
@@ -507,7 +514,7 @@ class WopClient:
             )
         return self.verify_response(response.headers, response.body, path, method=draft.method)
 
-    def _send_with_failover(self, draft):
+    def _send_with_failover(self, draft, override_root=None):
         """按候选集投递，仅在 pre-send 失败时切下一台（§7.3/K4）。
 
         签名覆盖的是 path 而非 host，故同一份 draft 可投递到任意候选网关，
@@ -515,13 +522,17 @@ class WopClient:
         一律不重试——非幂等 POST 重复提交风险。
 
         未配备用网关时单候选显式下发该地址：不重试、底层异常原样上抛（不包装成
-        K22 消息）。
+        K22 消息）。override_root（请求级 server_root 覆盖）时候选集 = [覆盖地址]，
+        走同一单候选路径，本笔天然关闭 Failover。
         """
         # 函数内 import：transports 反向依赖本模块的 RequestDraft，模块级会成环
         from .transports import TransportFailure, failover_candidates, send_draft
 
         sdk_config = self._sdk_config
-        candidates = failover_candidates(sdk_config.server_root, sdk_config.backup_server_roots)
+        if override_root is not None:
+            candidates = [override_root]
+        else:
+            candidates = failover_candidates(sdk_config.server_root, sdk_config.backup_server_roots)
         if not candidates:
             raise ConfigurationError("网关地址缺失：候选集为空")
         if len(candidates) == 1:

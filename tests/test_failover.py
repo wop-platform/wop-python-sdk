@@ -438,3 +438,135 @@ def test_empty_candidates_raises_configuration_error(vec_keys):
     with pytest.raises(ConfigurationError, match="候选集为空"):
         client._send_with_failover(client.build_request("POST", "/v1/order", b'{"a":1}'))
     assert client._transport.urls == []
+
+
+# ---------------- 请求级 server_root 覆盖（§6.1/K3，§7.3） ----------------
+
+OVERRIDE = "https://override.example.com/gateway/"
+
+
+def test_override_targets_override_once(vec_keys):
+    """覆盖生效：transport 只收到归一化后的覆盖地址（去尾 /），一次投递。"""
+    transport = ScriptedTransport(["ok"])
+    WopClient.from_config(_config(vec_keys, transport)).execute(
+        "POST", "/v1/order", b'{"a":1}', server_root=OVERRIDE
+    )
+
+    assert transport.urls == ["https://override.example.com/gateway/v1/order"]
+
+
+def test_override_disables_failover(vec_keys):
+    """覆盖关闭 Failover：连接失败不切备用、无 K22 包装，异常原样上抛。"""
+    transport = ScriptedTransport([connect_failure()])
+    with pytest.raises(TransportFailure) as exc:
+        WopClient.from_config(_config(vec_keys, transport)).execute(
+            "POST", "/v1/order", b'{"a":1}', server_root=OVERRIDE
+        )
+
+    assert transport.urls == ["https://override.example.com/gateway/v1/order"]
+    assert exc.value is transport.script[0]
+    assert "网关地址不可用" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "http://override.example.com/gateway",
+        "https://override.example.com/gateway?a=1",
+        "https://override.example.com/gateway#f",
+        "override.example.com",
+        "https://override.example.com:abc/gateway",
+    ],
+)
+def test_override_invalid_rejected(vec_keys, bad):
+    """非法覆盖调用期即拒（与加载期同口径），零投递。"""
+    transport = ScriptedTransport(["ok"])
+    client = WopClient.from_config(_config(vec_keys, transport))
+
+    with pytest.raises(ConfigurationError):
+        client.execute("POST", "/v1/order", b'{"a":1}', server_root=bad)
+
+    assert transport.urls == []
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_override_blank_means_unset(vec_keys, blank):
+    """trim 后空白 = 未覆盖：候选集仍为主 + 备用（§6.2 字段合并口径）。"""
+    transport = ScriptedTransport([connect_failure(), "ok"])
+    WopClient.from_config(_config(vec_keys, transport)).execute(
+        "POST", "/v1/order", b'{"a":1}', server_root=blank
+    )
+
+    assert transport.urls == [PRIMARY + "/v1/order", BACKUP1 + "/v1/order"]
+
+
+def test_custom_transport_receives_full_override(vec_keys):
+    """自定义 transport（仅实现单参 send）也收到完整覆盖 URL（§7.3:401）。"""
+    urls = []
+
+    class BareTransport:
+        def send(self, method, url, headers, body):
+            urls.append(url)
+            return HttpResponse(200, {}, b"")
+
+    WopClient.from_config(_config(vec_keys, BareTransport())).execute(
+        "POST", "/v1/order", b'{"a":1}', server_root=OVERRIDE
+    )
+
+    assert urls == ["https://override.example.com/gateway/v1/order"]
+
+
+def test_override_built_once_and_byte_identical(vec_keys, monkeypatch):
+    """覆盖笔只构建一次签名请求，且与不覆盖笔逐字节等价（签名覆盖 path 不含 host）。"""
+    import wop_sdk.client as client_mod
+
+    monkeypatch.setattr(client_mod, "_now_ms", lambda: 1700000000000)
+    monkeypatch.setattr(client_mod, "request_id_generator", lambda: "req-fixed")
+
+    orig_build = client_mod.WopClient.build_request
+    built = []
+    monkeypatch.setattr(
+        client_mod.WopClient,
+        "build_request",
+        lambda self, *a, **k: (built.append(1), orig_build(self, *a, **k))[1],
+    )
+
+    seen = []
+
+    class Recorder:
+        def send(self, method, url, headers, body):
+            seen.append((url, dict(headers), body))
+            return HttpResponse(200, {}, b"")
+
+    client = WopClient.from_config(_config(vec_keys, Recorder()), csprng=lambda n: bytes(range(n)))
+    client.execute("POST", "/v1/order", b'{"a":1}', server_root=OVERRIDE)
+    client.execute("POST", "/v1/order", b'{"a":1}')
+
+    assert len(built) == 2
+    assert seen[0][1:] == seen[1][1:]
+    assert seen[0][0] == "https://override.example.com/gateway/v1/order"
+    assert seen[1][0] == PRIMARY + "/v1/order"
+
+
+def test_override_none_identical_to_omitted(vec_keys):
+    """不覆盖零回归：显式 server_root=None 与省略一致，候选集照旧主 + 备用。"""
+    transport = ScriptedTransport([connect_failure(), connect_failure(), "ok"])
+    WopClient.from_config(_config(vec_keys, transport)).execute(
+        "POST", "/v1/order", b'{"a":1}', server_root=None
+    )
+
+    assert transport.urls == [
+        PRIMARY + "/v1/order",
+        BACKUP1 + "/v1/order",
+        BACKUP2 + "/v1/order",
+    ]
+
+
+def test_override_rejects_unknown_kwargs(vec_keys):
+    """未知 kwargs 由签名拒绝（最小面：只收 server_root）。"""
+    client = WopClient.from_config(_config(vec_keys, ScriptedTransport(["ok"])))
+
+    with pytest.raises(TypeError):
+        client.execute(
+            "POST", "/v1/order", b'{"a":1}', serverRoot="https://override.example.com/gateway"
+        )
