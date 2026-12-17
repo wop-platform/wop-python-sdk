@@ -257,17 +257,8 @@ def test_transport_discovery_env_match(monkeypatch):
     assert discovery_mod.discover_transport() is sentinel
 
 
-def test_from_config_rewires_discovered_transport_timeouts(monkeypatch, vec_keys):
-    """发现出的适配器按 httpClient 配置接线超时（client from_config isinstance 分发）。
-
-    覆盖 urllib / httpx / requests 三条分发支。
-    """
-    from wop_sdk.client import WopClient
-    from wop_sdk.transports import UrllibTransport
-    from wop_sdk.transports.httpx_transport import HttpxTransport
-    from wop_sdk.transports.requests_transport import RequestsTransport
-
-    config = (
+def _rewired_config(vec_keys):
+    return (
         WopSdkConfigBuilder()
         .app_key("app_001")
         .suite("WOP-RSA3072-SHA256")
@@ -278,24 +269,45 @@ def test_from_config_rewires_discovered_transport_timeouts(monkeypatch, vec_keys
         .build()
     )
 
-    monkeypatch.setattr(discovery_mod, "_TRANSPORT_ENV", "WOP_TRANSPORT")
 
+def test_from_config_rewires_urllib_transport_timeout(monkeypatch, vec_keys):
+    """urllib 分发支：适配器按 httpClient 读超时接线（无 peer 依赖，release 环境照跑）。"""
+    from wop_sdk.client import WopClient
+    from wop_sdk.transports import UrllibTransport
+
+    monkeypatch.setattr(discovery_mod, "_TRANSPORT_ENV", "WOP_TRANSPORT")
     monkeypatch.setattr(discovery_mod, "_available_transports", lambda: {"urllib": UrllibTransport})
     monkeypatch.delenv("WOP_TRANSPORT", raising=False)
-    client = WopClient.from_config(config)
+    client = WopClient.from_config(_rewired_config(vec_keys))
     assert isinstance(client._transport, UrllibTransport)
     assert client._transport._timeout_s == 9.0
 
+
+def test_from_config_rewires_httpx_transport_timeouts(monkeypatch, vec_keys):
+    """httpx 分发支：connect 跟连接超时，写/池显式跟随读超时。"""
+    pytest.importorskip("httpx", reason="httpx 分发支需真实 httpx")
+    from wop_sdk.client import WopClient
+    from wop_sdk.transports.httpx_transport import HttpxTransport
+
+    monkeypatch.setattr(discovery_mod, "_TRANSPORT_ENV", "WOP_TRANSPORT")
     monkeypatch.setattr(discovery_mod, "_available_transports", lambda: {"httpx": HttpxTransport})
     monkeypatch.setenv("WOP_TRANSPORT", "httpx")
-    client = WopClient.from_config(config)
+    client = WopClient.from_config(_rewired_config(vec_keys))
     assert isinstance(client._transport, HttpxTransport)
     assert client._transport._client.timeout.connect == 7.0
     assert client._transport._client.timeout.write == 9.0  # 写/池超时显式跟随读超时
 
+
+def test_from_config_rewires_requests_transport_timeouts(monkeypatch, vec_keys):
+    """requests 分发支：timeout 二元组 (connect, read)。"""
+    pytest.importorskip("requests", reason="requests 分发支需真实 requests（release 环境仅装 httpx extra）")
+    from wop_sdk.client import WopClient
+    from wop_sdk.transports.requests_transport import RequestsTransport
+
+    monkeypatch.setattr(discovery_mod, "_TRANSPORT_ENV", "WOP_TRANSPORT")
     monkeypatch.setattr(discovery_mod, "_available_transports", lambda: {"requests": RequestsTransport})
     monkeypatch.setenv("WOP_TRANSPORT", "requests")
-    client = WopClient.from_config(config)
+    client = WopClient.from_config(_rewired_config(vec_keys))
     assert isinstance(client._transport, RequestsTransport)
     assert client._transport._timeout == (7.0, 9.0)
 
