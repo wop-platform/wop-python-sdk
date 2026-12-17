@@ -2473,10 +2473,10 @@
                 "parsed": [
                   {
                     "kind": "text",
-                    "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\nbody \u8f93\u5165\u57df\u4e0e build_request \u76f8\u540c\uff1a\u7a7a bytes/\u7a7a str = \u65e0 body\uff1bbytes/str \u539f\u6587\uff1b\ndataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001datetime\u3001date \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON\u3002"
+                    "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\nbody \u8f93\u5165\u57df\u4e0e build_request \u76f8\u540c\uff1a\u7a7a bytes/\u7a7a str = \u65e0 body\uff1bbytes/str \u539f\u6587\uff1b\ndataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001datetime\u3001date \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON\u3002\nserver_root \u8bf7\u6c42\u7ea7\u7f51\u5173\u8986\u76d6\uff08\u00a76.1/K3\uff09\uff1atrim \u540e\u975e\u7a7a\u65f6\u5019\u9009\u96c6 = [\u5f52\u4e00\u5316\u8986\u76d6\u5730\u5740]\uff0c\n\u672c\u7b14\u5173\u95ed\u5907\u7528\u7f51\u5173\u4e0e\u91cd\u8bd5\uff0c\u5931\u8d25\u5f02\u5e38\u539f\u6837\u4e0a\u629b\uff08\u4e0d\u5305\u88c5 K22\uff09\uff1b\u6821\u9a8c/\u5f52\u4e00\u5316\u53e3\u5f84\u4e0e\n\u52a0\u8f7d\u671f serverRoot \u76f8\u540c\uff0c\u975e\u6cd5\u629b configuration\u3002trim \u540e\u4e3a\u7a7a = \u672a\u8986\u76d6\u3002"
                   }
                 ],
-                "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\nbody \u8f93\u5165\u57df\u4e0e build_request \u76f8\u540c\uff1a\u7a7a bytes/\u7a7a str = \u65e0 body\uff1bbytes/str \u539f\u6587\uff1b\ndataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001datetime\u3001date \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON\u3002"
+                "value": "\u4e00\u7ad9\u5f0f\uff1a\u7b7e\u540d \u2192 \u53d1\u9001 \u2192 \u975e 2xx \u62e6\u622a \u2192 \u9a8c\u7b7e\u89e3\u5bc6\uff08\u00a72 execute \u8bed\u4e49\uff09\u3002\n\nbody \u8f93\u5165\u57df\u4e0e build_request \u76f8\u540c\uff1a\u7a7a bytes/\u7a7a str = \u65e0 body\uff1bbytes/str \u539f\u6587\uff1b\ndataclass\u3001dict\u3001list\u3001tuple\u3001Decimal\u3001datetime\u3001date \u7f16\u7801\u4e3a\u7d27\u51d1 UTF-8 JSON\u3002\nserver_root \u8bf7\u6c42\u7ea7\u7f51\u5173\u8986\u76d6\uff08\u00a76.1/K3\uff09\uff1atrim \u540e\u975e\u7a7a\u65f6\u5019\u9009\u96c6 = [\u5f52\u4e00\u5316\u8986\u76d6\u5730\u5740]\uff0c\n\u672c\u7b14\u5173\u95ed\u5907\u7528\u7f51\u5173\u4e0e\u91cd\u8bd5\uff0c\u5931\u8d25\u5f02\u5e38\u539f\u6837\u4e0a\u629b\uff08\u4e0d\u5305\u88c5 K22\uff09\uff1b\u6821\u9a8c/\u5f52\u4e00\u5316\u53e3\u5f84\u4e0e\n\u52a0\u8f7d\u671f serverRoot \u76f8\u540c\uff0c\u975e\u6cd5\u629b configuration\u3002trim \u540e\u4e3a\u7a7a = \u672a\u8986\u76d6\u3002"
               },
               "is_class_private": false,
               "is_deprecated": false,
@@ -2578,6 +2578,24 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "str"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "server_root"
                 }
               ],
               "path": "wop_sdk.client.WopClient.execute",
@@ -3893,6 +3911,23 @@
           "path": "wop_sdk.client.validate_api_path",
           "runtime": true,
           "target_path": "wop_sdk.config._validator.validate_api_path"
+        },
+        "validate_gateway_url": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "validate_gateway_url",
+          "path": "wop_sdk.client.validate_gateway_url",
+          "runtime": true,
+          "target_path": "wop_sdk.config._validator.validate_gateway_url"
         },
         "verify": {
           "analysis": "static",

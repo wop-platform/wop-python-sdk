@@ -74,6 +74,23 @@ the header is absent and the header set/signature are byte-identical to earlier 
 both is rejected. The header takes effect only when the gateway sub-merchant gray gate is
 open for the app and the app is an ISV app (`app_type=20`).
 
+## Per-Request Gateway Override (server_root)
+
+`execute` accepts a `server_root` keyword to retarget a single request (§6.1/K3): when
+provided (non-blank after trim), the candidate set for that request is exactly
+`[normalized override]` — backup gateways and retries are all disabled, and a failure
+propagates as-is (never wrapped in the "all gateways exhausted" message). The override
+is validated and normalized with the same rules as load-time `serverRoot` (HTTPS,
+query/fragment rejected, host lowercased, explicit `:443` and trailing `/` dropped);
+invalid values raise `ConfigurationError` at call time. A blank value means "no
+override". The signed request is built once and is byte-identical to the non-override
+case (the signature covers the path, not the host).
+
+```python
+result = client.execute("POST", "/gateway/order/create", body,
+                        server_root="https://gw-other.example.com/gateway")
+```
+
 ## Request Body Input
 
 The `body` argument of `build_request` / `execute` accepts three kinds of input:
