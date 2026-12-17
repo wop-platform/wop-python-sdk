@@ -44,6 +44,10 @@ def validate_and_normalize(raw: WopSdkConfig) -> WopSdkConfig:
     )
 
     http = raw.http_client or HttpClientSettings()
+    # 类型检查先于数值比较：None/"3" 参与 <0 比较会 TypeError 而非 ConfigurationError
+    if not isinstance(http.max_retry_count, int) or isinstance(http.max_retry_count, bool):
+        # 小数上限让「1 + min(maxRetry, 候选数-1)」成为小数，整数计数器会多放行一次尝试
+        raise ConfigurationError("配置字段 httpClient 类型非法: maxRetryCount 须为整数")
     if http.connect_timeout <= 0 or http.read_timeout <= 0 or http.max_retry_count < 0:
         raise ConfigurationError("配置字段 httpClient 类型非法: 超时须为正整数，maxRetryCount 须非负")
 
@@ -83,7 +87,8 @@ def validate_gateway_url(value: str, field_name: str) -> str:
         raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}") from exc
     path = parsed.path or ""
     normalized = "https://" + host.lower()
-    if port is not None:
+    # 显式默认端口与省略等价（https://gw:443 ≡ https://gw）
+    if port is not None and port != 443:
         normalized += f":{port}"
     normalized += path
     if normalized.endswith("/"):

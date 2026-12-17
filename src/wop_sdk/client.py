@@ -161,6 +161,23 @@ class RequestDraft:
     level: str
 
 
+def _without_host_header(draft: RequestDraft) -> RequestDraft:
+    """去掉商户显式设置的 ``Host``（不属签名集合，§7.3）。
+
+    切到备用网关时沿用原 ``Host`` 会让虚拟主机路由把请求送回主网关；
+    由传输层按目标地址重新生成才是正确目标。
+    """
+    if not any(name.lower() == "host" for name in draft.headers):
+        return draft
+    return RequestDraft(
+        draft.method,
+        draft.path,
+        {k: v for k, v in draft.headers.items() if k.lower() != "host"},
+        draft.wire_body,
+        draft.level,
+    )
+
+
 @dataclass
 class VerifyResult:
     """响应/回调校验结果；reason 对验签/解密类模糊（I7）。
@@ -231,10 +248,23 @@ class WopClient:
             transport = sdk_config.transport
         else:
             transport = discover_transport()
+            # 默认发现出的适配器接线 httpClient 超时；显式注入的 transport 不改写。
+            from .transports.httpx_transport import HttpxTransport
+            from .transports.requests_transport import RequestsTransport
+
+            timeout = sdk_config.http_client
             if isinstance(transport, UrllibTransport):
-                # 默认 urllib 传输接线 http_client.read_timeout（毫秒），
-                # 未配置时 HttpClientSettings 默认 30s；显式注入的 transport 不改写
-                transport = UrllibTransport(timeout_ms=sdk_config.http_client.read_timeout)
+                transport = UrllibTransport(timeout_ms=timeout.read_timeout)
+            elif isinstance(transport, HttpxTransport):
+                transport = HttpxTransport(
+                    connect_timeout_ms=timeout.connect_timeout,
+                    read_timeout_ms=timeout.read_timeout,
+                )
+            elif isinstance(transport, RequestsTransport):
+                transport = RequestsTransport(
+                    connect_timeout_ms=timeout.connect_timeout,
+                    read_timeout_ms=timeout.read_timeout,
+                )
         core = WopConfig(
             app_key=sdk_config.app_key,
             suite=sdk_config.suite,
@@ -467,9 +497,7 @@ class WopClient:
             request_id=request_id,
             sub_mch_id=sub_mch_id,
         )
-        from .transports import send_draft
-
-        response = send_draft(self._transport, self._sdk_config.server_root, draft)
+        response = self._send_with_failover(draft)
         if not 200 <= response.status < 300:
             body_len = len(response.body or b"")
             raise WopGatewayResponseError(
@@ -478,6 +506,46 @@ class WopClient:
                 response.body,
             )
         return self.verify_response(response.headers, response.body, path, method=draft.method)
+
+    def _send_with_failover(self, draft):
+        """按候选集投递，仅在 pre-send 失败时切下一台（§7.3/K4）。
+
+        签名覆盖的是 path 而非 host，故同一份 draft 可投递到任意候选网关，
+        重试不改变签名语义。读超时（body 已发出）、HTTP 状态码、协议类错误
+        一律不重试——非幂等 POST 重复提交风险。
+
+        未配备用网关时单候选显式下发该地址：不重试、底层异常原样上抛（不包装成
+        K22 消息）。
+        """
+        # 函数内 import：transports 反向依赖本模块的 RequestDraft，模块级会成环
+        from .transports import TransportFailure, failover_candidates, send_draft
+
+        sdk_config = self._sdk_config
+        candidates = failover_candidates(sdk_config.server_root, sdk_config.backup_server_roots)
+        if not candidates:
+            raise ConfigurationError("网关地址缺失：候选集为空")
+        if len(candidates) == 1:
+            return send_draft(self._transport, candidates[0], draft)
+        max_retry = sdk_config.http_client.max_retry_count
+        max_attempts = 1 + min(max_retry, max(0, len(candidates) - 1))
+        last: Optional[BaseException] = None
+        attempted = 0
+        for root in candidates:
+            if attempted >= max_attempts:
+                break
+            attempt = draft if attempted == 0 else _without_host_header(draft)
+            attempted += 1
+            try:
+                return send_draft(self._transport, root, attempt)
+            except TransportFailure as exc:
+                if exc.phase != "connect":
+                    raise
+                last = exc
+        raise TransportFailure(
+            _exhausted_message(attempted, len(candidates), max_retry),
+            phase="connect",
+            cause=last,
+        )
 
     def _verify_flow(
         self, lower: Dict[str, str], body: bytes, path: str, method: str, query_string: str
@@ -532,6 +600,13 @@ class WopClient:
             raise ProtocolFormatError(f"x-wop-encrypt 头格式错误：应为 {_DEK_PREFIX}<base64url>")
         plaintext = open_l2(self._suite, self._signer, body, enc[len(_DEK_PREFIX):])
         return VerifyResult(ok=True, plaintext=plaintext)
+
+
+def _exhausted_message(attempted: int, candidate_count: int, max_retry: int) -> str:
+    """K22：Failover 耗尽消息，区分「全部候选已尝试」与「达重试上限」。"""
+    if attempted < candidate_count:
+        return f"网关地址不可用（已尝试 {attempted} 个，已达重试上限 {max_retry}）"
+    return f"全部网关地址不可用（已尝试 {attempted} 个）"
 
 
 def _strict_decode_signature(sig_b64u: str) -> bytes:

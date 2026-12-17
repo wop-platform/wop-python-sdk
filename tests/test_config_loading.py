@@ -257,6 +257,55 @@ def test_transport_discovery_env_match(monkeypatch):
     assert discovery_mod.discover_transport() is sentinel
 
 
+def test_from_config_rewires_discovered_transport_timeouts(monkeypatch, vec_keys):
+    """发现出的适配器按 httpClient 配置接线超时（client from_config isinstance 分发）。
+
+    覆盖 urllib / httpx / requests 三条分发支。
+    """
+    from wop_sdk.client import WopClient
+    from wop_sdk.transports import UrllibTransport
+    from wop_sdk.transports.httpx_transport import HttpxTransport
+    from wop_sdk.transports.requests_transport import RequestsTransport
+
+    config = (
+        WopSdkConfigBuilder()
+        .app_key("app_001")
+        .suite("WOP-RSA3072-SHA256")
+        .merchant_private_key(vec_keys["rsa3072"]["privatePkcs8B64"])
+        .platform_public_key(vec_keys["rsa3072"]["publicSpkiB64"])
+        .server_root("https://gw.example.com/gateway")
+        .http_client(_http_settings(7_000, 9_000))
+        .build()
+    )
+
+    monkeypatch.setattr(discovery_mod, "_TRANSPORT_ENV", "WOP_TRANSPORT")
+
+    monkeypatch.setattr(discovery_mod, "_available_transports", lambda: {"urllib": UrllibTransport})
+    monkeypatch.delenv("WOP_TRANSPORT", raising=False)
+    client = WopClient.from_config(config)
+    assert isinstance(client._transport, UrllibTransport)
+    assert client._transport._timeout_s == 9.0
+
+    monkeypatch.setattr(discovery_mod, "_available_transports", lambda: {"httpx": HttpxTransport})
+    monkeypatch.setenv("WOP_TRANSPORT", "httpx")
+    client = WopClient.from_config(config)
+    assert isinstance(client._transport, HttpxTransport)
+    assert client._transport._client.timeout.connect == 7.0
+    assert client._transport._client.timeout.write == 9.0  # 写/池超时显式跟随读超时
+
+    monkeypatch.setattr(discovery_mod, "_available_transports", lambda: {"requests": RequestsTransport})
+    monkeypatch.setenv("WOP_TRANSPORT", "requests")
+    client = WopClient.from_config(config)
+    assert isinstance(client._transport, RequestsTransport)
+    assert client._transport._timeout == (7.0, 9.0)
+
+
+def _http_settings(connect, read):
+    from wop_sdk.config._models import HttpClientSettings
+
+    return HttpClientSettings(connect_timeout=connect, read_timeout=read, max_retry_count=1)
+
+
 # ---------------- 第三轮残口：行 116/150-152/190 与 SM2/builder 负 timeout ----------------
 
 def test_parse_http_client_unknown_key_ignored(vec_keys):

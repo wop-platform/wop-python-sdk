@@ -10,9 +10,18 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, Optional, Protocol, runtime_checkable
 
 from ..client import RequestDraft
-from ..errors import ProtocolFormatError
+from ..errors import ProtocolFormatError, WopSdkError
 
-__all__ = ["HttpResponse", "MAX_RESPONSE_BYTES", "Transport", "UrllibTransport", "read_capped", "send_draft"]
+__all__ = [
+    "HttpResponse",
+    "MAX_RESPONSE_BYTES",
+    "Transport",
+    "TransportFailure",
+    "UrllibTransport",
+    "failover_candidates",
+    "read_capped",
+    "send_draft",
+]
 
 # 响应体上限 11MB：与网关 maxContentLength 及各语言 SDK（dotnet/Go 11<<20）对齐；
 # 必须在读取过程中生效（流式计数），而非整体缓冲后检查
@@ -45,6 +54,27 @@ class HttpResponse:
     body: bytes
 
 
+class TransportFailure(WopSdkError):
+    """传输层失败（§2.2 system 类），带传输阶段以判定 Failover 可重试性。
+
+    ``phase`` 语义对齐 §7.3/K4：
+
+    - ``"connect"``：连接尚未建立、请求字节未发出 —— 切备用网关无重复副作用；
+    - ``"sent"``：请求字节已发出（含读响应阶段、读超时）—— 重试可能造成非幂等
+      POST 重复提交，禁止 Failover。
+
+    适配器须在边界把各 HTTP 栈的原生异常归一为本类；``phase`` 无法判别时取
+    ``"sent"``（fail-safe：宁可不切，也不冒重复提交风险）。
+    """
+
+    category = "system"
+
+    def __init__(self, message: str, phase: str = "sent", cause: Optional[BaseException] = None):
+        super().__init__(message)
+        self.phase = phase
+        self.cause = cause
+
+
 @runtime_checkable
 class Transport(Protocol):
     def send(
@@ -57,6 +87,45 @@ def send_draft(transport: Transport, base_url: str, draft: RequestDraft) -> Http
     """把 RequestDraft 交给 Transport：URL = base_url + path。"""
     url = base_url.rstrip("/") + draft.path
     return transport.send(draft.method, url, draft.headers, draft.wire_body)
+
+
+def failover_candidates(primary: str, backups: Iterable[str]) -> list:
+    """Failover 候选集：主网关固定优先 + 备用有序，去重保序（§7.3）。
+
+    比较键按与 validate_gateway_url 同口径归一（host 小写、去显式默认端口、去尾
+    斜杠）：builder / JSON 加载路径已经该层，直接构造 WopSdkConfig 时不经，
+    ``https://gw/gw/`` 与 ``https://GW:443/gw`` 会被当成两个候选，对同一台网关多试一次。
+    """
+    seen = set()
+    out = []
+    for raw in (primary, *backups):
+        root = raw.rstrip("/") if raw else ""
+        if not root:
+            continue
+        key = _candidate_key(root)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(root)
+    return out
+
+
+def _candidate_key(root: str) -> str:
+    """候选去重键：host 小写、去显式默认端口；解析失败时原样作键。"""
+    from urllib.parse import urlsplit  # 局部导入：避免模块级符号进入公共 API 快照
+
+    try:
+        parsed = urlsplit(root)
+        port = parsed.port
+    except ValueError:
+        return root
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return root
+    scheme = parsed.scheme.lower()
+    if port is None or (scheme == "https" and port == 443):
+        return f"{scheme}://{host}{parsed.path}"
+    return f"{scheme}://{host}:{port}{parsed.path}"
 
 
 from .urllib_transport import UrllibTransport  # noqa: E402  （置于 __all__ 定义后避免循环）

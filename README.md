@@ -133,6 +133,34 @@ cb = client.verify_callback(cb_headers, cb_body, "/callback/notify")
 RSA 签名 = PKCS#1 v1.5；SM2 签名 = 裸 `r‖s` 64 字节（禁 DER）；
 SM2 密文 = `C1C3C2` 裸拼接（C1 = 未压缩点 65B）；RSA-OAEP = 显式双 SHA-256 + 空 label。
 
+## 备用网关（Failover）
+
+候选集 = `[server_root] ++ backup_server_roots`（去重保序），尝试上限
+`1 + min(max_retry_count, 候选数 - 1)`。仅**连接阶段**失败切下一台（DNS 不可达 /
+连接拒绝 / 路由不可达）；读超时、任何 HTTP 状态码、协议类错误一律不重试。
+
+**连接超时可切备用随传输而异**：httpx/requests 的 `ConnectTimeout` 属连接阶段
+（连接未建立、请求未发出），可切下一台；urllib 的连接超时与写请求体超时同为
+`URLError(reason=TimeoutError)`，读超时为裸 `TimeoutError`，阶段不可判别，按
+§7.3/K4 fail-safe 一律不切。`ConnectError`/`ProxyError` 与连接拒绝、DNS 失败属
+连接阶段，可切；`ReadTimeout`/`WriteTimeout` 意味着请求已发出，不切。
+
+默认 urllib 仅下发单个 timeout，不区分连接/读阶段，`connectTimeout` 配置对
+urllib 不独立生效；httpx/requests peer 按配置分别下发连接与读超时。
+
+未配 `backup_server_roots` 时单候选显式下发该地址：不重试、底层异常原样上抛。
+
+```python
+cfg = (
+    WopSdkConfig.builder()
+    .app_key("app_001").suite("WOP-RSA3072-SHA256")
+    .merchant_private_key(priv).platform_public_key(pub)
+    .server_root("https://gw-primary.example.com/gateway")
+    .backup_server_roots(("https://gw-backup1.example.com/gateway",))
+    .build()
+)
+```
+
 ## 向量自测
 
 黄金向量 fixture 位于 `tests/fixtures/crypto-vectors.json`（与网关真源字节级一致，
