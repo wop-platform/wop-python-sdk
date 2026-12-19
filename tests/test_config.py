@@ -90,11 +90,31 @@ class TestConfigParsing:
         with pytest.raises(ConfigurationError, match="不得含 query 或 fragment"):
             parse_config_json(json.dumps(raw))
 
+    def test_server_root_user_info_rejected(self, vec_keys):
+        raw = _valid_config_dict(vec_keys)
+        raw["serverRoot"] = "https://user:pw@gw.example.com/gateway"
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == "serverRoot 不得含 user-info: gw.example.com"
+        assert "user:pw" not in str(exc.value)
+
     def test_backup_indexed_validation(self, vec_keys):
         raw = _valid_config_dict(vec_keys)
-        raw["backupServerRoots"] = ["http://bad.example.com/gateway"]
-        with pytest.raises(ConfigurationError, match="backupServerRoots\\[0\\].*HTTPS"):
+        raw["backupServerRoots"] = ["https://gw-b1.example.com/gateway", "http://bad.example.com/gateway"]
+        with pytest.raises(ConfigurationError, match="backupServerRoots\\[2\\].*HTTPS"):
             parse_config_json(json.dumps(raw))
+
+    @pytest.mark.parametrize("url", [
+        "https://user:pw@backup.example.com/gateway",
+        "https://:@backup.example.com/gateway",
+    ])
+    def test_backup_user_info_rejected(self, vec_keys, url):
+        raw = _valid_config_dict(vec_keys)
+        raw["backupServerRoots"] = [url]
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == "backupServerRoots[1] 不得含 user-info: backup.example.com"
+        assert "user:pw" not in str(exc.value)
 
     def test_expired_seconds_non_positive(self, vec_keys):
         raw = _valid_config_dict(vec_keys)

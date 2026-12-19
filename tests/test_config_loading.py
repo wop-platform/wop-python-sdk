@@ -133,6 +133,8 @@ def test_validator_builder_expired_and_http(vec_keys):
     ("http://gw.example.com", "须为 HTTPS"),
     ("https://gw.example.com/?q=1", "不得含 query"),
     ("https://gw.example.com/#f", "不得含 query"),
+    ("https://u:p@gw.example.com", "不得含 user-info"),
+    ("https://:@gw.example.com", "不得含 user-info"),
     ("https://gw.example.com:abc/", "不是合法 URL"),
 ])
 def test_validate_gateway_url_negative(url, expect):
@@ -143,6 +145,42 @@ def test_validate_gateway_url_negative(url, expect):
 def test_validate_gateway_url_normalizes():
     assert validate_gateway_url("https://GW.Example.com:8443/gateway/", "x") == \
         "https://gw.example.com:8443/gateway"
+    assert validate_gateway_url("https://@GW.Example.com/gateway", "x") == \
+        "https://gw.example.com/gateway"
+
+
+@pytest.mark.parametrize("url,expect", [
+    ("https://user:pw@gw.example.com:8443/gateway", "serverRoot 不得含 user-info: gw.example.com"),
+    ("https://user:pw@gw.example.com:abc/gateway", "serverRoot 不得含 user-info: gw.example.com"),
+    ("https://user:pw@[::1]:8443/", "serverRoot 不得含 user-info: ::1"),
+    ("https://:@gw.example.com", "serverRoot 不得含 user-info: gw.example.com"),
+    ("https://user:pw@", "serverRoot 不得含 user-info"),
+    ("https://user:pw@/path", "serverRoot 不得含 user-info"),
+])
+def test_gateway_user_info_message_reports_host_only(url, expect):
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url(url, "serverRoot")
+    message = str(exc.value)
+    assert message == expect
+    assert "user:pw" not in message
+
+
+@pytest.mark.parametrize("url,expect", [
+    ("http://user:pw@gw.example.com", "serverRoot 须为 HTTPS 绝对 URL: http://gw.example.com"),
+    ("https://user:pw@gw.example.com?x=1", "serverRoot 不得含 query 或 fragment: https://gw.example.com?x=1"),
+    ("https://user:pw@gw.example.com/path?x=1#f", "serverRoot 不得含 query 或 fragment: https://gw.example.com/path?x=1#f"),
+    ("https://user:pw@gw.example.com/p;a=b#f", "serverRoot 不得含 query 或 fragment: https://gw.example.com/p;a=b#f"),
+    ("https://@gw.example.com:abc/", "serverRoot 不是合法 URL: https://gw.example.com:abc/"),
+    ("https://user:pw@[::1", "serverRoot 不是合法 URL"),
+    ("https:///user:pw@gw.example.com", "serverRoot 不是合法 URL"),
+])
+def test_gateway_reject_message_strips_credentials(url, expect):
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url(url, "serverRoot")
+    message = str(exc.value)
+    assert message == expect
+    assert "user:pw" not in message
+    assert "user@" not in message
 
 
 @pytest.mark.parametrize("path", [None, "", "gateway/x", "//x", "/a?b", "/a#b", "https://x.com/p"])
