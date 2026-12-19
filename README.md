@@ -165,7 +165,7 @@ cfg = (
 
 `execute` 支持 `server_root` 参数按笔覆盖目标网关（§6.1/K3）：提供（trim 后非空）时
 本笔候选集 = `[归一化覆盖地址]`，备用网关与重试全部关闭，失败异常原样上抛（不包装
-K22 消息）。覆盖值与加载期 `serverRoot` 同口径校验归一（HTTPS、拒 query/fragment/user-info、
+K22 消息）。覆盖值与加载期 `serverRoot` 同口径校验归一（HTTPS、拒 query/fragment/非空 user-info、
 host 小写、去显式 `:443`、去尾 `/`），非法值调用期即抛 `ConfigurationError`；trim 后
 为空 = 未覆盖。签名请求只构建一次，与不覆盖时逐字节等价（签名覆盖 path 不含 host）。
 

@@ -491,6 +491,24 @@ def test_override_invalid_rejected(vec_keys, bad):
     assert transport.urls == []
 
 
+@pytest.mark.parametrize("url,expect", [
+    ("https://user:pw@override.example.com/gateway", "serverRoot 不得含 user-info: override.example.com"),
+    ("https://:@override.example.com/gateway", "serverRoot 不得含 user-info: override.example.com"),
+    ("http://user:pw@override.example.com/gateway", "serverRoot 须为 HTTPS 绝对 URL: http://override.example.com/gateway"),
+])
+def test_override_reject_message_strips_credentials(vec_keys, url, expect):
+    """请求级覆盖拒绝消息不回显凭据：user-info 只报 host，其余剥离 user-info，零投递。"""
+    transport = ScriptedTransport(["ok"])
+    client = WopClient.from_config(_config(vec_keys, transport))
+
+    with pytest.raises(ConfigurationError) as exc:
+        client.execute("POST", "/v1/order", b'{"a":1}', server_root=url)
+
+    assert str(exc.value) == expect
+    assert "user:pw" not in str(exc.value)
+    assert transport.urls == []
+
+
 @pytest.mark.parametrize("blank", ["", "   "])
 def test_override_blank_means_unset(vec_keys, blank):
     """trim 后空白 = 未覆盖：候选集仍为主 + 备用（§6.2 字段合并口径）。"""

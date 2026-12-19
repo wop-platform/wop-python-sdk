@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Tuple
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit, urlunsplit
 
 from ..errors import ConfigurationError, KeyMaterialError
 from ..keys import load_rsa_private_key, load_rsa_public_key, load_sm2_private_key, load_sm2_public_key
@@ -40,7 +40,7 @@ def validate_and_normalize(raw: WopSdkConfig) -> WopSdkConfig:
     server_root = validate_gateway_url(raw.server_root, "serverRoot")
     backups: Tuple[str, ...] = tuple(
         validate_gateway_url(item, f"backupServerRoots[{index}]")
-        for index, item in enumerate(raw.backup_server_roots)
+        for index, item in enumerate(raw.backup_server_roots, 1)
     )
 
     http = raw.http_client or HttpClientSettings()
@@ -65,28 +65,37 @@ def validate_and_normalize(raw: WopSdkConfig) -> WopSdkConfig:
 
 
 def validate_gateway_url(value: str, field_name: str) -> str:
-    """K20：HTTPS 绝对 URL，拒绝 query/fragment/user-info，加载时 trim 尾部 /。"""
+    """K20：HTTPS 绝对 URL，拒绝 query/fragment/非空 user-info，加载时 trim 尾部 /。"""
     if value is None or not str(value).strip():
         raise ConfigurationError(f"{field_name} 不是合法 URL: {value}")
     trimmed = str(value).strip()
     try:
         parsed = urlparse(trimmed)
     except ValueError as exc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}") from exc
+        raise ConfigurationError(f"{field_name} 不是合法 URL") from exc
+    userinfo, _, host_loc = parsed.netloc.rpartition("@")
+    # 回显剥离 user-info：拒绝消息会随异常落进日志
+    shown = trimmed
+    if "@" in parsed.netloc:
+        parts = urlsplit(trimmed)
+        shown = urlunsplit((parts.scheme, host_loc, parts.path, parts.query, parts.fragment))
     if not parsed.scheme or parsed.scheme.lower() != "https":
-        raise ConfigurationError(f"{field_name} 须为 HTTPS 绝对 URL: {trimmed}")
+        raise ConfigurationError(f"{field_name} 须为 HTTPS 绝对 URL: {shown}")
     if parsed.query or parsed.fragment:
-        raise ConfigurationError(f"{field_name} 不得含 query 或 fragment: {trimmed}")
-    if "@" in parsed.netloc and parsed.netloc.rsplit("@", 1)[0]:
-        raise ConfigurationError(f"{field_name} 不得含 user-info: {trimmed}")
+        raise ConfigurationError(f"{field_name} 不得含 query 或 fragment: {shown}")
+    if userinfo:
+        host = parsed.hostname
+        if host:
+            raise ConfigurationError(f"{field_name} 不得含 user-info: {host}")
+        raise ConfigurationError(f"{field_name} 不得含 user-info")
     if not parsed.netloc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}")
+        raise ConfigurationError(f"{field_name} 不是合法 URL")
     host = parsed.hostname or ""
     # 非法端口（如 :abc / 越界）时 parsed.port 抛原生 ValueError，须归一为 ConfigurationError（Sourcery CR）
     try:
         port = parsed.port
     except ValueError as exc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}") from exc
+        raise ConfigurationError(f"{field_name} 不是合法 URL: {shown}") from exc
     path = parsed.path or ""
     normalized = "https://" + host.lower()
     # 显式默认端口与省略等价（https://gw:443 ≡ https://gw）
