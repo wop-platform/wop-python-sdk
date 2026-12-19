@@ -16,7 +16,7 @@ from wop_sdk.config._models import WopSdkConfigBuilder
 from wop_sdk.config._parser import parse_config_json
 from wop_sdk.config._validator import validate_api_path, validate_gateway_url
 from wop_sdk.errors import ConfigurationError
-from helpers import _valid_config_dict, _write_config
+from helpers import MALFORMED_CREDENTIAL_URLS, _valid_config_dict, _write_config
 
 
 def _raw(vec_keys, **overrides):
@@ -127,6 +127,30 @@ def test_validator_builder_expired_and_http(vec_keys):
         ).expired_seconds(-1).build()
 
 
+@pytest.mark.parametrize("index", [None, 0, 1])
+@pytest.mark.parametrize("url,category", MALFORMED_CREDENTIAL_URLS)
+def test_builder_malformed_credentials_report_category_only(vec_keys, url, category, index):
+    """Builder 的 serverRoot（index=None）与备用网关（下标 0 起）同口径。"""
+    cfg = parse_config_json(json.dumps(_valid_config_dict(vec_keys)))
+    builder = WopSdkConfigBuilder().app_key(cfg.app_key).suite(cfg.suite).merchant_private_key(
+        cfg.merchant_private_key
+    ).platform_public_key(cfg.platform_public_key)
+    if index is None:
+        builder.server_root(url)
+        field = "serverRoot"
+    else:
+        builder.server_root(cfg.server_root).backup_server_roots(
+            ("https://gw-backup.example.com/gateway",) * index + (url,)
+        )
+        field = f"backupServerRoots[{index}]"
+
+    with pytest.raises(ConfigurationError) as exc:
+        builder.build()
+
+    assert str(exc.value) == f"{field} {category}"
+    assert "user:pw" not in str(exc.value)
+
+
 @pytest.mark.parametrize("url,expect", [
     (None, "不是合法 URL"),
     ("   ", "不是合法 URL"),
@@ -172,6 +196,7 @@ def test_gateway_user_info_message_reports_host_only(url, expect):
     ("https://user:pw@gw.example.com/p;a=b#f", "serverRoot 不得含 query 或 fragment: https://gw.example.com/p;a=b#f"),
     ("https://@gw.example.com:abc/", "serverRoot 不是合法 URL: https://gw.example.com:abc/"),
     ("https://user:pw@[::1", "serverRoot 不是合法 URL"),
+    ("https://@[::1", "serverRoot 不是合法 URL"),
     ("https:///user:pw@gw.example.com", "serverRoot 不是合法 URL"),
 ])
 def test_gateway_reject_message_strips_credentials(url, expect):
@@ -181,6 +206,36 @@ def test_gateway_reject_message_strips_credentials(url, expect):
     assert message == expect
     assert "user:pw" not in message
     assert "user@" not in message
+
+
+@pytest.mark.parametrize("url,category", MALFORMED_CREDENTIAL_URLS)
+def test_gateway_malformed_credentials_report_category_only(url, category):
+    """解析不出 host 的带凭据畸形地址：@ 两侧是否凭据无从判定，只报类别。"""
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url(url, "serverRoot")
+    message = str(exc.value)
+    assert message == f"serverRoot {category}"
+    assert "user:pw" not in message
+
+
+@pytest.mark.parametrize("url,expect", [
+    ("gw.example.com/gateway", "serverRoot 须为 HTTPS 绝对 URL: gw.example.com/gateway"),
+    ("foo://", "serverRoot 须为 HTTPS 绝对 URL: foo://"),
+    ("https:///gateway", "serverRoot 不是合法 URL: https:///gateway"),
+    ("https://[::1/gateway", "serverRoot 不是合法 URL: https://[::1/gateway"),
+])
+def test_gateway_hostless_without_at_echoes_as_before(url, expect):
+    """原串不含 @ 的解析失败：照旧回显原地址（与 main 文案一致）。"""
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url(url, "serverRoot")
+    assert str(exc.value) == expect
+
+
+def test_gateway_at_in_path_echoes_as_before():
+    """@ 在路径而非 authority、host 可识别：照旧回显原地址（与 main 一致）。"""
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url("http://gw.example.com/user:pw@x", "serverRoot")
+    assert str(exc.value) == "serverRoot 须为 HTTPS 绝对 URL: http://gw.example.com/user:pw@x"
 
 
 @pytest.mark.parametrize("path", [None, "", "gateway/x", "//x", "/a?b", "/a#b", "https://x.com/p"])

@@ -4,6 +4,18 @@ from pathlib import Path
 
 RSA_REQ = "WOP-RSA3072-SHA256"
 
+# 解析不出 host 的带凭据畸形地址：(地址, 拒绝类别)；拒绝只报类别、不回显地址
+MALFORMED_CREDENTIAL_URLS = [
+    ("http:/user:pw@host", "须为 HTTPS 绝对 URL"),
+    ("http:user:pw@host", "须为 HTTPS 绝对 URL"),
+    ("HTTP:/user:pw@gateway", "须为 HTTPS 绝对 URL"),
+    ("/user:pw@host", "须为 HTTPS 绝对 URL"),
+    ("https:/u:p@gateway?x=1", "不得含 query 或 fragment"),
+    ("https:/user:pw@host", "不是合法 URL"),
+    ("https:///user:pw@host", "不是合法 URL"),
+    ("https:/:pw@gateway", "不是合法 URL"),
+]
+
 
 def _valid_config_dict(vec_keys) -> dict:
     return {
