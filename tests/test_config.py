@@ -90,10 +90,22 @@ class TestConfigParsing:
         with pytest.raises(ConfigurationError, match="不得含 query 或 fragment"):
             parse_config_json(json.dumps(raw))
 
+    def test_server_root_user_info_rejected(self, vec_keys):
+        raw = _valid_config_dict(vec_keys)
+        raw["serverRoot"] = "https://u:p@gw.example.com/gateway"
+        with pytest.raises(ConfigurationError, match="serverRoot 不得含 user-info"):
+            parse_config_json(json.dumps(raw))
+
     def test_backup_indexed_validation(self, vec_keys):
         raw = _valid_config_dict(vec_keys)
         raw["backupServerRoots"] = ["http://bad.example.com/gateway"]
         with pytest.raises(ConfigurationError, match="backupServerRoots\\[0\\].*HTTPS"):
+            parse_config_json(json.dumps(raw))
+
+    def test_backup_user_info_rejected(self, vec_keys):
+        raw = _valid_config_dict(vec_keys)
+        raw["backupServerRoots"] = ["https://:@backup.example.com/gateway"]
+        with pytest.raises(ConfigurationError, match="backupServerRoots\\[0\\] 不得含 user-info"):
             parse_config_json(json.dumps(raw))
 
     def test_expired_seconds_non_positive(self, vec_keys):

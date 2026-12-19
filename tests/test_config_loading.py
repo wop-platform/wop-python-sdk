@@ -133,6 +133,8 @@ def test_validator_builder_expired_and_http(vec_keys):
     ("http://gw.example.com", "须为 HTTPS"),
     ("https://gw.example.com/?q=1", "不得含 query"),
     ("https://gw.example.com/#f", "不得含 query"),
+    ("https://u:p@gw.example.com", "不得含 user-info"),
+    ("https://:@gw.example.com", "不得含 user-info"),
     ("https://gw.example.com:abc/", "不是合法 URL"),
 ])
 def test_validate_gateway_url_negative(url, expect):
@@ -143,6 +145,8 @@ def test_validate_gateway_url_negative(url, expect):
 def test_validate_gateway_url_normalizes():
     assert validate_gateway_url("https://GW.Example.com:8443/gateway/", "x") == \
         "https://gw.example.com:8443/gateway"
+    assert validate_gateway_url("https://@GW.Example.com/gateway", "x") == \
+        "https://gw.example.com/gateway"
 
 
 @pytest.mark.parametrize("path", [None, "", "gateway/x", "//x", "/a?b", "/a#b", "https://x.com/p"])

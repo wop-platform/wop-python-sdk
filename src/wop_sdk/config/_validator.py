@@ -65,7 +65,7 @@ def validate_and_normalize(raw: WopSdkConfig) -> WopSdkConfig:
 
 
 def validate_gateway_url(value: str, field_name: str) -> str:
-    """K20：HTTPS 绝对 URL，拒绝 query/fragment，加载时 trim 尾部 /。"""
+    """K20：HTTPS 绝对 URL，拒绝 query/fragment/user-info，加载时 trim 尾部 /。"""
     if value is None or not str(value).strip():
         raise ConfigurationError(f"{field_name} 不是合法 URL: {value}")
     trimmed = str(value).strip()
@@ -77,6 +77,8 @@ def validate_gateway_url(value: str, field_name: str) -> str:
         raise ConfigurationError(f"{field_name} 须为 HTTPS 绝对 URL: {trimmed}")
     if parsed.query or parsed.fragment:
         raise ConfigurationError(f"{field_name} 不得含 query 或 fragment: {trimmed}")
+    if "@" in parsed.netloc and parsed.netloc.rsplit("@", 1)[0]:
+        raise ConfigurationError(f"{field_name} 不得含 user-info: {trimmed}")
     if not parsed.netloc:
         raise ConfigurationError(f"{field_name} 不是合法 URL: {trimmed}")
     host = parsed.hostname or ""

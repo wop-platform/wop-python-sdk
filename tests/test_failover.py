@@ -476,6 +476,8 @@ def test_override_disables_failover(vec_keys):
         "https://override.example.com/gateway#f",
         "override.example.com",
         "https://override.example.com:abc/gateway",
+        "https://u:p@override.example.com/gateway",
+        "https://:@override.example.com/gateway",
     ],
 )
 def test_override_invalid_rejected(vec_keys, bad):
