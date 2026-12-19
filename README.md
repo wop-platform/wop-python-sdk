@@ -205,7 +205,8 @@ opaque 剥离签名/包装段），verify 方向 24 条冻结样本逐条对账�
 - 其余拒绝消息回显地址前剥离 userinfo（`https://u:p@gw.example.com?x=1` →
   `... https://gw.example.com?x=1`）。
 - 解析不出 host 且原串含 `@`（如 `http:/user:pw@host`、`https:/:pw@gateway`）只报类别、不回显地址；
-  不含 `@`（如 `https:///gateway`）照旧回显原地址。
+  不含 `@` 的，无 authority 或解析抛错而报「不是合法 URL」时不再带地址（如 `https:///gateway`），
+  其余照旧回显原地址（如 `gw.example.com/gateway`）。
 - 备用网关报错里的序号改为数组下标、从 0 起（首项报 `backupServerRoots[0]`），
   与同一数组类型错误的下标一致。
 
