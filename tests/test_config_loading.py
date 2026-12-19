@@ -221,11 +221,11 @@ def test_gateway_malformed_credentials_report_category_only(url, category):
 @pytest.mark.parametrize("url,expect", [
     ("gw.example.com/gateway", "serverRoot 须为 HTTPS 绝对 URL: gw.example.com/gateway"),
     ("foo://", "serverRoot 须为 HTTPS 绝对 URL: foo://"),
-    ("https:///gateway", "serverRoot 不是合法 URL"),
-    ("https://[::1/gateway", "serverRoot 不是合法 URL"),
+    ("https:///gateway", "serverRoot 不是合法 URL: https:///gateway"),
+    ("https://[::1/gateway", "serverRoot 不是合法 URL: https://[::1/gateway"),
 ])
-def test_gateway_hostless_without_at_matches_main(url, expect):
-    """原串不含 @ 的解析失败：文案与 main 一致（HTTPS 类别照旧回显原地址，无 authority 或解析抛错不回显）。"""
+def test_gateway_hostless_without_at_matches_pre64_main(url, expect):
+    """原串不含 @ 的解析失败：照旧回显原地址，文案与 #64 合并前的 main 一致。"""
     with pytest.raises(ConfigurationError) as exc:
         validate_gateway_url(url, "serverRoot")
     assert str(exc.value) == expect

@@ -74,7 +74,7 @@ def validate_gateway_url(value: str, field_name: str) -> str:
     try:
         parsed = urlparse(trimmed)
     except ValueError as exc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL") from exc
+        raise ConfigurationError(f"{field_name} 不是合法 URL{echo}") from exc
     userinfo, _, host_loc = parsed.netloc.rpartition("@")
     # 识别出 host：回显的地址剥离 user-info
     if parsed.hostname:
@@ -92,7 +92,7 @@ def validate_gateway_url(value: str, field_name: str) -> str:
             raise ConfigurationError(f"{field_name} 不得含 user-info: {host}")
         raise ConfigurationError(f"{field_name} 不得含 user-info")
     if not parsed.netloc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL")
+        raise ConfigurationError(f"{field_name} 不是合法 URL{echo}")
     host = parsed.hostname or ""
     # 非法端口（如 :abc / 越界）时 parsed.port 抛原生 ValueError，须归一为 ConfigurationError（Sourcery CR）
     try:
