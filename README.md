@@ -194,6 +194,21 @@ MGF1-SHA1 陷阱密文，全部必须拒绝。CI（3.9–3.14 × linux/macOS 矩
 opaque 剥离签名/包装段），verify 方向 24 条冻结样本逐条对账明文与错误分类
 （canonical class 映射表见 `tests/test_interop.py`）。
 
+## 破坏性变更
+
+网关地址（`serverRoot`、`backupServerRoots[i]`、请求级 `server_root`）校验与 `ConfigurationError`
+文案变化：
+
+- 含非空 userinfo 的地址（如 `https://u:p@gw.example.com`、`https://:@gw.example.com`）
+  由接受变拒绝，报 `<字段> 不得含 user-info: <host>`（只报主机名，不带端口/路径）；
+  空 userinfo（`https://@gw.example.com`）仍接受。
+- 其余拒绝消息回显地址前剥离 userinfo（`https://u:p@gw.example.com?x=1` →
+  `... https://gw.example.com?x=1`）。
+- 解析不出 host 且原串含 `@`（如 `http:/user:pw@host`、`https:/user:pw@host`）只报类别、不回显地址；
+  解析不出 host 且原串不含 `@` 的照旧回显原地址（如 `gw.example.com/gateway`、`https:///gateway`）。
+- 备用网关报错里的序号改为数组下标、从 0 起（首项报 `backupServerRoots[0]`），
+  与同一数组类型错误的下标一致。
+
 ## 错误处理与模糊化
 
 - **明确**（公开协议知识，帮助集成自查）：套件格式/跨族、密钥材料、digest 头格式、

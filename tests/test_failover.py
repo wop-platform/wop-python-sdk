@@ -6,6 +6,7 @@ from wop_sdk.client import WopClient
 from wop_sdk.config._models import HttpClientSettings, WopSdkConfig
 from wop_sdk.errors import ConfigurationError, WopGatewayResponseError
 from wop_sdk.transports import HttpResponse, TransportFailure, failover_candidates
+from helpers import MALFORMED_CREDENTIAL_URLS
 
 RSA_REQ = "WOP-RSA3072-SHA256"
 PRIMARY = "https://primary.example.com/gateway"
@@ -505,6 +506,20 @@ def test_override_reject_message_strips_credentials(vec_keys, url, expect):
         client.execute("POST", "/v1/order", b'{"a":1}', server_root=url)
 
     assert str(exc.value) == expect
+    assert "user:pw" not in str(exc.value)
+    assert transport.urls == []
+
+
+@pytest.mark.parametrize("url,category", MALFORMED_CREDENTIAL_URLS)
+def test_override_malformed_credentials_zero_delivery(vec_keys, url, category):
+    """解析不出 host 的带凭据畸形地址：只报类别，零投递。"""
+    transport = ScriptedTransport(["ok"])
+    client = WopClient.from_config(_config(vec_keys, transport))
+
+    with pytest.raises(ConfigurationError) as exc:
+        client.execute("POST", "/v1/order", b'{"a":1}', server_root=url)
+
+    assert str(exc.value) == f"serverRoot {category}"
     assert "user:pw" not in str(exc.value)
     assert transport.urls == []
 

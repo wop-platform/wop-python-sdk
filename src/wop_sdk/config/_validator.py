@@ -40,7 +40,7 @@ def validate_and_normalize(raw: WopSdkConfig) -> WopSdkConfig:
     server_root = validate_gateway_url(raw.server_root, "serverRoot")
     backups: Tuple[str, ...] = tuple(
         validate_gateway_url(item, f"backupServerRoots[{index}]")
-        for index, item in enumerate(raw.backup_server_roots, 1)
+        for index, item in enumerate(raw.backup_server_roots)
     )
 
     http = raw.http_client or HttpClientSettings()
@@ -69,33 +69,36 @@ def validate_gateway_url(value: str, field_name: str) -> str:
     if value is None or not str(value).strip():
         raise ConfigurationError(f"{field_name} 不是合法 URL: {value}")
     trimmed = str(value).strip()
+    # 拒绝消息会随异常落进日志：解析不出 host 时 @ 两侧是否凭据无从判定，原串含 @ 只报类别
+    echo = f": {trimmed}" if "@" not in trimmed else ""
     try:
         parsed = urlparse(trimmed)
     except ValueError as exc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL") from exc
+        raise ConfigurationError(f"{field_name} 不是合法 URL{echo}") from exc
     userinfo, _, host_loc = parsed.netloc.rpartition("@")
-    # 回显剥离 user-info：拒绝消息会随异常落进日志
-    shown = trimmed
-    if "@" in parsed.netloc:
-        parts = urlsplit(trimmed)
-        shown = urlunsplit((parts.scheme, host_loc, parts.path, parts.query, parts.fragment))
+    # 识别出 host：回显的地址剥离 user-info
+    if parsed.hostname:
+        echo = f": {trimmed}"
+        if "@" in parsed.netloc:
+            parts = urlsplit(trimmed)
+            echo = f": {urlunsplit((parts.scheme, host_loc, parts.path, parts.query, parts.fragment))}"
     if not parsed.scheme or parsed.scheme.lower() != "https":
-        raise ConfigurationError(f"{field_name} 须为 HTTPS 绝对 URL: {shown}")
+        raise ConfigurationError(f"{field_name} 须为 HTTPS 绝对 URL{echo}")
     if parsed.query or parsed.fragment:
-        raise ConfigurationError(f"{field_name} 不得含 query 或 fragment: {shown}")
+        raise ConfigurationError(f"{field_name} 不得含 query 或 fragment{echo}")
     if userinfo:
         host = parsed.hostname
         if host:
             raise ConfigurationError(f"{field_name} 不得含 user-info: {host}")
         raise ConfigurationError(f"{field_name} 不得含 user-info")
     if not parsed.netloc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL")
+        raise ConfigurationError(f"{field_name} 不是合法 URL{echo}")
     host = parsed.hostname or ""
     # 非法端口（如 :abc / 越界）时 parsed.port 抛原生 ValueError，须归一为 ConfigurationError（Sourcery CR）
     try:
         port = parsed.port
     except ValueError as exc:
-        raise ConfigurationError(f"{field_name} 不是合法 URL: {shown}") from exc
+        raise ConfigurationError(f"{field_name} 不是合法 URL{echo}") from exc
     path = parsed.path or ""
     normalized = "https://" + host.lower()
     # 显式默认端口与省略等价（https://gw:443 ≡ https://gw）
