@@ -1,0 +1,55 @@
+name: conformance
+
+# 网关地址校验回归集（wop-specs/conformance）：本仓行为与金标不一致就红。
+# 行为变更的正确流程：先在 wop-platform/wop-specs 提 PR 更新 conformance/golden/python.tsv 与 SOURCES.md，合入后重跑本 PR。
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      specs_ref:
+        description: wop-specs 的 ref（默认 main）
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: wop-platform/wop-specs
+          ref: ${{ inputs.specs_ref || 'main' }}
+          path: wop-specs
+      - uses: astral-sh/setup-uv@v7
+      - name: Python 3.14 (uv)
+        run: |
+          uv python install 3.14
+          echo "WOP_CONF_PYTHON=$(uv python find 3.14)" >> "$GITHUB_ENV"
+      - name: Run conformance
+        run: >-
+          wop-specs/conformance/run --sdk python="$GITHUB_WORKSPACE"
+          --out "$RUNNER_TEMP/conformance-out"
+      - name: Report
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/conformance-out"
+          if [ -f "$out/report.md" ]; then
+            cat "$out/report.md"
+            cat "$out/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Failure logs
+        if: failure()
+        run: |
+          for f in "$RUNNER_TEMP/conformance-out"/*.log; do
+            [ -e "$f" ] || continue
+            echo "===== tail -n 80 $f"
+            tail -n 80 "$f"
+          done
