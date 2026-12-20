@@ -14,6 +14,8 @@ MALFORMED_CREDENTIAL_URLS = [
     ("https:/user:pw@host", "不是合法 URL"),
     ("https:///user:pw@host", "不是合法 URL"),
     ("https:/:pw@gateway", "不是合法 URL"),
+    ("https://@", "不是合法 URL"),
+    ("https://@/gateway", "不是合法 URL"),
 ]
 
 

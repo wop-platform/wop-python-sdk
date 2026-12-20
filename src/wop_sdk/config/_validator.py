@@ -91,7 +91,8 @@ def validate_gateway_url(value: str, field_name: str) -> str:
         if host:
             raise ConfigurationError(f"{field_name} 不得含 user-info: {host}")
         raise ConfigurationError(f"{field_name} 不得含 user-info")
-    if not parsed.netloc:
+    # 空 host（如 https://@，scheme/query/userinfo 均未拦下）：@ 两侧是否凭据无从判定，沿用上方不回显规则
+    if not parsed.hostname:
         raise ConfigurationError(f"{field_name} 不是合法 URL{echo}")
     host = parsed.hostname or ""
     # 非法端口（如 :abc / 越界）时 parsed.port 抛原生 ValueError，须归一为 ConfigurationError（Sourcery CR）
