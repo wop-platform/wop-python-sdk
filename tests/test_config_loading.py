@@ -160,10 +160,28 @@ def test_builder_malformed_credentials_report_category_only(vec_keys, url, categ
     ("https://u:p@gw.example.com", "不得含 user-info"),
     ("https://:@gw.example.com", "不得含 user-info"),
     ("https://gw.example.com:abc/", "不是合法 URL"),
+    ("https://@", "不是合法 URL"),
+    ("https://@/gateway", "不是合法 URL"),
 ])
 def test_validate_gateway_url_negative(url, expect):
     with pytest.raises(ConfigurationError, match=expect):
         validate_gateway_url(url, "serverRoot")
+
+
+# 空 host（scheme/query/userinfo 判定之后 hostname 为空）：原串含 @ 只报类别，不含 @ 照旧回显
+@pytest.mark.parametrize("url,expect", [
+    ("https://@", "serverRoot 不是合法 URL"),
+    ("HTTPS://@", "serverRoot 不是合法 URL"),
+    ("https://@/gateway", "serverRoot 不是合法 URL"),
+    (" https://@ ", "serverRoot 不是合法 URL"),
+    ("https://", "serverRoot 不是合法 URL: https://"),
+    ("https:///gateway", "serverRoot 不是合法 URL: https:///gateway"),
+    ("https://[::1/gateway", "serverRoot 不是合法 URL: https://[::1/gateway"),
+])
+def test_validate_gateway_url_empty_host(url, expect):
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url(url, "serverRoot")
+    assert str(exc.value) == expect
 
 
 def test_validate_gateway_url_normalizes():
@@ -180,6 +198,8 @@ def test_validate_gateway_url_normalizes():
     ("https://:@gw.example.com", "serverRoot 不得含 user-info: gw.example.com"),
     ("https://user:pw@", "serverRoot 不得含 user-info"),
     ("https://user:pw@/path", "serverRoot 不得含 user-info"),
+    ("https://:@", "serverRoot 不得含 user-info"),
+    ("https://u:p@", "serverRoot 不得含 user-info"),
 ])
 def test_gateway_user_info_message_reports_host_only(url, expect):
     with pytest.raises(ConfigurationError) as exc:
@@ -221,11 +241,12 @@ def test_gateway_malformed_credentials_report_category_only(url, category):
 @pytest.mark.parametrize("url,expect", [
     ("gw.example.com/gateway", "serverRoot 须为 HTTPS 绝对 URL: gw.example.com/gateway"),
     ("foo://", "serverRoot 须为 HTTPS 绝对 URL: foo://"),
+    ("http://@", "serverRoot 须为 HTTPS 绝对 URL"),
     ("https:///gateway", "serverRoot 不是合法 URL: https:///gateway"),
     ("https://[::1/gateway", "serverRoot 不是合法 URL: https://[::1/gateway"),
 ])
 def test_gateway_hostless_without_at_matches_pre64_main(url, expect):
-    """原串不含 @ 的解析失败：照旧回显原地址，文案与 #64 合并前的 main 一致。"""
+    """原串不含 @ 的解析失败：照旧回显原地址。"""
     with pytest.raises(ConfigurationError) as exc:
         validate_gateway_url(url, "serverRoot")
     assert str(exc.value) == expect
