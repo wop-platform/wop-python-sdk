@@ -5,10 +5,6 @@ name: conformance
 on:
   pull_request:
   workflow_dispatch:
-    inputs:
-      specs_ref:
-        description: wop-specs 的 ref（默认 main）
-        default: main
 
 permissions:
   contents: read
@@ -26,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: wop-platform/wop-specs
-          ref: ${{ inputs.specs_ref || 'main' }}
+          ref: main
           path: wop-specs
       - uses: astral-sh/setup-uv@v7
       - name: Python 3.14 (uv)
