@@ -184,6 +184,24 @@ def test_validate_gateway_url_empty_host(url, expect):
     assert str(exc.value) == expect
 
 
+# authority 含反斜杠：解析器不拦，一律拒绝；原串含 @ 不回显，不含 @ 回显原串
+@pytest.mark.parametrize("url,expect", [
+    (
+        "https://host\\evil.example.com/gateway",
+        "serverRoot 不是合法 URL: https://host\\evil.example.com/gateway",
+    ),
+    (
+        "https://host\\gateway\\..\\..\\evil",
+        "serverRoot 不是合法 URL: https://host\\gateway\\..\\..\\evil",
+    ),
+    ("https://@host\\evil.example.com/gateway", "serverRoot 不是合法 URL"),
+    ("https://host\\evil.example.com/path@x", "serverRoot 不是合法 URL"),
+])
+def test_validate_gateway_url_backslash_authority(url, expect):
+    with pytest.raises(ConfigurationError) as exc:
+        validate_gateway_url(url, "serverRoot")
+    assert str(exc.value) == expect
+
 def test_validate_gateway_url_normalizes():
     assert validate_gateway_url("https://GW.Example.com:8443/gateway/", "x") == \
         "https://gw.example.com:8443/gateway"
