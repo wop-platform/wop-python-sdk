@@ -91,6 +91,10 @@ def validate_gateway_url(value: str, field_name: str) -> str:
         if host:
             raise ConfigurationError(f"{field_name} 不得含 user-info: {host}")
         raise ConfigurationError(f"{field_name} 不得含 user-info")
+    # authority 含反斜杠：解析器不拦；原串含 @ 不回显，不含 @ 回显原串
+    if "\\" in parsed.netloc:
+        echo = f": {trimmed}" if "@" not in trimmed else ""
+        raise ConfigurationError(f"{field_name} 不是合法 URL{echo}")
     # 空 host（如 https://@，scheme/query/userinfo 均未拦下）：@ 两侧是否凭据无从判定，沿用上方不回显规则
     if not parsed.hostname:
         raise ConfigurationError(f"{field_name} 不是合法 URL{echo}")
