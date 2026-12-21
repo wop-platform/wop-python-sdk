@@ -2407,6 +2407,42 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "str"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_env"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "int"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_ver"
                 }
               ],
               "path": "wop_sdk.client.WopClient.build_request",
@@ -2578,6 +2614,42 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "str"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_env"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "int"
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_ver"
                 },
                 {
                   "annotation": {

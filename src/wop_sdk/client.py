@@ -306,6 +306,8 @@ class WopClient:
         nonce: Optional[str] = None,
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        api_env: Optional[str] = None,
+        api_ver: Optional[int] = None,
     ) -> RequestDraft:
         """构造请求（F9）：协议头组装 → L2 可选封装 → canonicalRequest → 签名。
 
@@ -331,6 +333,14 @@ class WopClient:
         # 附录 I/I2：requestId 构造即校验（fail-fast，不延迟到发送前）。
         # extra_headers 的 x-wop-request-id 等价显式参数（同 trim/控制字符/长度链）；
         # 双来源同传 = 歧义，构造即拒（K12 fail-fast 同款）
+        if api_env is not None and api_ver is not None:
+            raise ConfigurationError("api_env 和 api_ver 不能同时设置")
+        if api_env is not None and (not isinstance(api_env, str) or api_env not in ("prod", "gray", "draft")):
+            raise ConfigurationError("api_env 仅支持 prod、gray、draft")
+        if api_ver is not None and (type(api_ver) is not int or not 1 <= api_ver <= 2147483647):
+            raise ConfigurationError("api_ver 必须是 1 至 2147483647 的整数")
+        if any(k.strip().lower() in ("x-wop-api-env", "x-wop-api-ver") for k in extra_headers or {}):
+            raise ConfigurationError("请通过 api_env 或 api_ver 指定路由")
         header_request_id = next(
             (
                 str(value)
@@ -416,6 +426,10 @@ class WopClient:
         # requestId 透传头（附录 I）：在签名落盘**之后**写入，保证不在 signedHeaders 冻结清单中；
         # 商户未传（含 trim 后为空）→ 缺省生成，最终头恒存在
         headers[_HEADER_REQUEST_ID] = resolved_request_id or request_id_generator()
+        if api_env is not None:
+            headers["x-wop-api-env"] = api_env
+        if api_ver is not None:
+            headers["x-wop-api-ver"] = str(api_ver)
         # 附录 I/I3 日志义务：INFO 级打印最终透传头值，供网关 AccessLog 关联排查
         _OUT_LOG.info("x-wop-request-id=%s %s %s", headers[_HEADER_REQUEST_ID], safe_method, path)
         out: Dict[str, str] = dict(headers)
@@ -479,6 +493,8 @@ class WopClient:
         level: str = "L0",
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        api_env: Optional[str] = None,
+        api_ver: Optional[int] = None,
         server_root: Optional[str] = None,
     ) -> VerifyResult:
         """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。
@@ -503,6 +519,8 @@ class WopClient:
             expired_seconds=self._sdk_config.expired_seconds,
             request_id=request_id,
             sub_mch_id=sub_mch_id,
+            api_env=api_env,
+            api_ver=api_ver,
         )
         response = self._send_with_failover(draft, override_root)
         if not 200 <= response.status < 300:
