@@ -325,9 +325,22 @@ class WopClient:
         x-wop-sub-mch-id 并自动纳入 signedHeaders；未传/空白 = 应用自身身份（头缺席，
         与旧版逐字节一致，AC-20）。须为可打印 ASCII、无内部空白、trim 后 ≤128 字符，
         违规构造即拒。extra_headers 携带该头等价 sub_mch_id 参数，双来源同传即拒。
+        extra_headers 仅接受应用自定义头；除上述两保留头外，任何 x-wop-* 头
+        构造即拒（configuration，spec §2.1 冻结头表：值来源由 SDK 决定）。
         """
         if level not in _LEVELS:
             raise ConfigurationError("level 必须为 L0 或 L2，实际 %r" % level)
+        # §2.1 冻结头表：x-wop-* 值来源由 SDK 决定；仅 request-id/sub-mch-id 两保留头
+        # 有专用解析链，其余一律构造即拒（先于 CSPRNG/L2 封装，fail-fast）
+        for name in (extra_headers or {}):
+            low = name.strip().lower()
+            if low.startswith("x-wop-") and low not in (
+                _HEADER_REQUEST_ID,
+                _HEADER_SUB_MCH_ID,
+            ):
+                raise ConfigurationError(
+                    f"extra_headers 不得携带保留头 {low!r}（x-wop-* 由 SDK 构造）"
+                )
         # 附录 I/I2：requestId 构造即校验（fail-fast，不延迟到发送前）。
         # extra_headers 的 x-wop-request-id 等价显式参数（同 trim/控制字符/长度链）；
         # 双来源同传 = 歧义，构造即拒（K12 fail-fast 同款）
@@ -400,10 +413,7 @@ class WopClient:
                 # request_id 恒不入签（附录 I）；sub_mch_id 已在签名前由解析链写入。
                 # 若此处再并入会覆盖已验证值 → 签名/身份不一致
                 continue
-            if low.startswith("x-wop-"):
-                headers[low] = str(value).strip()
-            else:
-                app_headers[low] = str(value).strip()
+            app_headers[low] = str(value).strip()
 
         auth = f"v1/{int(expired_seconds)}"
         canonical = build_canonical(

@@ -47,7 +47,7 @@ SDK 的网关定位（spec §1）：商户**无需理解** canonicalRequest、�
 | S2-03 canonical：header 名小写排序、值 trimall+Java-URLEncoder（空格→%20、中文/UTF-8） | 字节级对照 | T:test_canonical.py, T:test_encoding.py | str/算术变异 |
 | S2-04 x-wop-sign 结构：`suite v1/expired/signedHeaders/sig` 四段、RSA3072=512 字符 | 结构 | T:test_client.py, B:L0请求签名头结构完整 | num 变异 |
 | S2-05 expired_seconds 自定义入 authString | 生效 | T:test_client.py | num 变异 |
-| S2-06 extra_headers：x-wop- 保留前缀覆盖协议头，应用头入 canonical 不覆盖协议头 | 边界 | T:test_client.py | cmp 变异 |
+| S2-06 extra_headers：x-wop- 保留前缀拒收（request-id/sub-mch-id 走专用解析链），应用头入 canonical | 边界 | T:test_client.py | cmp 变异 |
 | S2-07 method 大小写/空白容忍（strip+upper） | 归一 | T:test_client.py, T:test_canonical.py | str 变异 |
 
 ### S3 L2 出向

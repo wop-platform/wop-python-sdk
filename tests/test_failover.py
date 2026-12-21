@@ -84,6 +84,13 @@ def test_candidates_dedup_equivalent_host_forms():
     ]
 
 
+def test_candidates_dedup_http_explicit_default_port():
+    """http 显式默认端口 80 与省略等价（与 https:443 同口径）。"""
+    assert failover_candidates(
+        "http://GW.example.com:80/gateway", ("http://gw.example.com/gateway",)
+    ) == ["http://GW.example.com:80/gateway"]
+
+
 def test_candidates_keep_non_default_port_distinct():
     """非默认端口是不同端点，必须保留。"""
     assert failover_candidates(PRIMARY, ("https://primary.example.com:8443/gateway",)) == [

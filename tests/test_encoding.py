@@ -92,6 +92,18 @@ class TestTrimall:
     def test_tabs_newlines_collapse(self):
         assert trimall("a\t\n b") == "a b"
 
+    def test_g2_whitespace_set_only_ascii_six(self):  # spec:G2 空白集 = 空格 \t \n \x0B \f \r
+        assert trimall(" \t\n\x0B\f\ra\t\n\x0B\f\rb \t\n\x0B\f\r") == "a b"
+        assert trimall(" \t\n\x0B\f\r") == ""
+
+    def test_unicode_whitespace_preserved(self):  # spec:G2 不含 NBSP/U+3000/U+0085
+        assert trimall("a\xa0b") == "a\xa0b"
+        assert trimall("\u3000a\u3000") == "\u3000a\u3000"
+        assert trimall("a\x85b") == "a\x85b"
+
+    def test_non_whitespace_controls_preserved(self):
+        assert trimall("a\x00\x01b") == "a\x00\x01b"
+
 
 class TestFormatRulesB64url:
     """formatRules b64url 子集三件套消费（spec:A2/F7/D10）：
