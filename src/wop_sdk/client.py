@@ -335,6 +335,10 @@ class WopClient:
         # 有专用解析链，其余一律构造即拒（先于 CSPRNG/L2 封装，fail-fast）
         for name in (extra_headers or {}):
             low = name.strip().lower()
+            if low in ("x-wop-api-env", "x-wop-api-ver"):
+                raise ConfigurationError(
+                    f"extra_headers 不得携带保留头 {low!r}，请通过 api_route 指定路由"
+                )
             if low.startswith("x-wop-") and low not in (
                 _HEADER_REQUEST_ID,
                 _HEADER_SUB_MCH_ID,
@@ -350,8 +354,6 @@ class WopClient:
                 raise ConfigurationError("api_route 仅支持 prod、gray、draft")
         elif api_route is not None and (type(api_route) is not int or not 1 <= api_route <= 2147483647):
             raise ConfigurationError("api_route 必须是有效环境或 1 至 2147483647 的整数")
-        if any(k.strip().lower() in ("x-wop-api-env", "x-wop-api-ver") for k in extra_headers or {}):
-            raise ConfigurationError("请通过 api_route 指定路由")
         header_request_id = next(
             (
                 str(value)
