@@ -15,7 +15,7 @@ import uuid
 from dataclasses import asdict, dataclass, is_dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Optional, Protocol, Union
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Literal, Optional, Protocol, Union
 
 if TYPE_CHECKING:
     from .config._models import WopSdkConfig
@@ -306,6 +306,7 @@ class WopClient:
         nonce: Optional[str] = None,
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        api_route: Optional[Union[Literal["prod", "gray", "draft"], int]] = None,
     ) -> RequestDraft:
         """构造请求（F9）：协议头组装 → L2 可选封装 → canonicalRequest → 签名。
 
@@ -334,6 +335,10 @@ class WopClient:
         # 有专用解析链，其余一律构造即拒（先于 CSPRNG/L2 封装，fail-fast）
         for name in (extra_headers or {}):
             low = name.strip().lower()
+            if low in ("x-wop-api-env", "x-wop-api-ver"):
+                raise ConfigurationError(
+                    f"extra_headers 不得携带保留头 {low!r}，请通过 api_route 指定路由"
+                )
             if low.startswith("x-wop-") and low not in (
                 _HEADER_REQUEST_ID,
                 _HEADER_SUB_MCH_ID,
@@ -344,6 +349,11 @@ class WopClient:
         # 附录 I/I2：requestId 构造即校验（fail-fast，不延迟到发送前）。
         # extra_headers 的 x-wop-request-id 等价显式参数（同 trim/控制字符/长度链）；
         # 双来源同传 = 歧义，构造即拒（K12 fail-fast 同款）
+        if isinstance(api_route, str):
+            if api_route not in ("prod", "gray", "draft"):
+                raise ConfigurationError("api_route 仅支持 prod、gray、draft")
+        elif api_route is not None and (type(api_route) is not int or not 1 <= api_route <= 2147483647):
+            raise ConfigurationError("api_route 必须是有效环境或 1 至 2147483647 的整数")
         header_request_id = next(
             (
                 str(value)
@@ -426,6 +436,10 @@ class WopClient:
         # requestId 透传头（附录 I）：在签名落盘**之后**写入，保证不在 signedHeaders 冻结清单中；
         # 商户未传（含 trim 后为空）→ 缺省生成，最终头恒存在
         headers[_HEADER_REQUEST_ID] = resolved_request_id or request_id_generator()
+        if isinstance(api_route, str):
+            headers["x-wop-api-env"] = api_route
+        elif api_route is not None:
+            headers["x-wop-api-ver"] = str(api_route)
         # 附录 I/I3 日志义务：INFO 级打印最终透传头值，供网关 AccessLog 关联排查
         _OUT_LOG.info("x-wop-request-id=%s %s %s", headers[_HEADER_REQUEST_ID], safe_method, path)
         out: Dict[str, str] = dict(headers)
@@ -489,6 +503,7 @@ class WopClient:
         level: str = "L0",
         request_id: Optional[str] = None,
         sub_mch_id: Optional[str] = None,
+        api_route: Optional[Union[Literal["prod", "gray", "draft"], int]] = None,
         server_root: Optional[str] = None,
     ) -> VerifyResult:
         """一站式：签名 → 发送 → 非 2xx 拦截 → 验签解密（§2 execute 语义）。
@@ -513,6 +528,7 @@ class WopClient:
             expired_seconds=self._sdk_config.expired_seconds,
             request_id=request_id,
             sub_mch_id=sub_mch_id,
+            api_route=api_route,
         )
         response = self._send_with_failover(draft, override_root)
         if not 200 <= response.status < 300:

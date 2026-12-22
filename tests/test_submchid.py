@@ -191,3 +191,35 @@ class TestSubMchIdExecute:
         assert seen["headers"]["x-wop-sub-mch-id"] == "PLF-SUB-001"
         signed_names = seen["headers"]["x-wop-sign"].split(" ", 1)[1].split("/")[2].split(";")
         assert "x-wop-sub-mch-id" in signed_names
+
+        for env, ver in [("prod", None), ("gray", None), ("draft", None), (None, 1), (None, 2147483647), (None, None)]:
+            seen.clear()
+            with pytest.raises(Stop):
+                client.execute("POST", PATH, b"{}", api_route=env if env is not None else ver)
+            headers = seen["headers"]
+            assert headers.get("x-wop-api-env") == env
+            assert headers.get("x-wop-api-ver") == (str(ver) if ver else None)
+            assert "x-wop-api-" not in headers["x-wop-sign"]
+
+
+@pytest.mark.parametrize("options,header,value", [
+    *[({"api_route": env}, "x-wop-api-env", env) for env in ("prod", "gray", "draft")],
+    *[({"api_route": n}, "x-wop-api-ver", str(n)) for n in (1, 2147483647)],
+])
+def test_unsigned_route(rsa_client, options, header, value):
+    fixed = dict(timestamp_ms=1740000000000, nonce="a"*32, request_id="fixed")
+    baseline = rsa_client.build_request("POST", PATH, b"{}", **fixed)
+    draft = rsa_client.build_request("POST", PATH, b"{}", **fixed, **options)
+    assert draft.headers == {**baseline.headers, header: value}
+    assert header not in draft.headers["x-wop-sign"]
+    assert rsa_client.build_request("POST", PATH, b"{}", **fixed).headers == baseline.headers
+
+
+@pytest.mark.parametrize("options", [
+    {"api_route": ("prod", 1)}, {"api_route": ""}, {"api_route": "GRAY"},
+    {"api_route": " draft"}, {"extra_headers": {"X-WOP-API-ENV": "draft"}},
+    *[{"api_route": v} for v in (0, -1, 1.5, True, "v8", 2147483648)],
+])
+def test_invalid_route(rsa_client, options):
+    with pytest.raises(ConfigurationError):
+        rsa_client.build_request("POST", PATH, **options)

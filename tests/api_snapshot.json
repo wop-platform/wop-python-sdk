@@ -1356,6 +1356,23 @@
           "runtime": true,
           "target_path": "wop_sdk.errors.DigestMismatchError"
         },
+        "Literal": {
+          "analysis": "static",
+          "inherited": false,
+          "is_class_private": false,
+          "is_deprecated": false,
+          "is_exported": false,
+          "is_imported": true,
+          "is_private": false,
+          "is_public": false,
+          "is_special": false,
+          "is_wildcard_exposed": true,
+          "kind": "alias",
+          "name": "Literal",
+          "path": "wop_sdk.client.Literal",
+          "runtime": true,
+          "target_path": "typing.Literal"
+        },
         "Optional": {
           "analysis": "static",
           "inherited": false,
@@ -2407,6 +2424,55 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "build_request",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprSubscript",
+                      "left": {
+                        "cls": "ExprName",
+                        "member": "build_request",
+                        "name": "Union"
+                      },
+                      "slice": {
+                        "cls": "ExprTuple",
+                        "elements": [
+                          {
+                            "cls": "ExprSubscript",
+                            "left": {
+                              "cls": "ExprName",
+                              "member": "build_request",
+                              "name": "Literal"
+                            },
+                            "slice": {
+                              "cls": "ExprTuple",
+                              "elements": [
+                                "'prod'",
+                                "'gray'",
+                                "'draft'"
+                              ],
+                              "implicit": true
+                            }
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": "build_request",
+                            "name": "int"
+                          }
+                        ],
+                        "implicit": true
+                      }
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_route"
                 }
               ],
               "path": "wop_sdk.client.WopClient.build_request",
@@ -2578,6 +2644,55 @@
                   "default": "None",
                   "kind": "keyword-only",
                   "name": "sub_mch_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "execute",
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprSubscript",
+                      "left": {
+                        "cls": "ExprName",
+                        "member": "execute",
+                        "name": "Union"
+                      },
+                      "slice": {
+                        "cls": "ExprTuple",
+                        "elements": [
+                          {
+                            "cls": "ExprSubscript",
+                            "left": {
+                              "cls": "ExprName",
+                              "member": "execute",
+                              "name": "Literal"
+                            },
+                            "slice": {
+                              "cls": "ExprTuple",
+                              "elements": [
+                                "'prod'",
+                                "'gray'",
+                                "'draft'"
+                              ],
+                              "implicit": true
+                            }
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": "execute",
+                            "name": "int"
+                          }
+                        ],
+                        "implicit": true
+                      }
+                    }
+                  },
+                  "default": "None",
+                  "kind": "keyword-only",
+                  "name": "api_route"
                 },
                 {
                   "annotation": {

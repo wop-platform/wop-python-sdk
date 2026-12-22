@@ -52,6 +52,15 @@ else:
                           # integrity / consistency errors are explicit
 ```
 
+## Select an API environment or version
+
+Merchants with access to the API can select one route per request.
+
+- Choose `prod`, `gray`, or `draft` with `x-wop-api-env`. Example: `client.execute("POST", path, body, api_route="draft")`.
+- Choose a version number from 1 to 2147483647 with `x-wop-api-ver`. Use the API version number, not the database ID. Example: `client.execute("POST", path, body, api_route=8)`.
+
+The SDK adds the selected header after signing. Neither header is signed. Pass one environment name or version number to `api_route`. Omit the route for default routing. The gateway URL and API path stay the same.
+
 ## ISV Sub-Merchant Identity (ISV D-13)
 
 When calling business APIs on behalf of a sub-merchant, pass `sub_mch_id` per request

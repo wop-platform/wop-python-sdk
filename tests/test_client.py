@@ -197,6 +197,11 @@ class TestBuildRequestL0:
         with pytest.raises(ConfigurationError, match="x-wop-"):
             rsa_client.build_request("POST", PATH, b"x", extra_headers={name: "forced"})
 
+    @pytest.mark.parametrize("name", ["x-wop-api-env", "x-wop-api-ver", " X-WOP-API-ENV "])
+    def test_extra_headers_api_route_headers_point_to_api_route(self, rsa_client, name):
+        with pytest.raises(ConfigurationError, match="api_route"):
+            rsa_client.build_request("POST", PATH, b"x", extra_headers={name: "draft"})
+
     def test_content_type_added_with_body(self, rsa_client):
         draft = rsa_client.build_request("POST", PATH, b"x")
         assert draft.headers.get("content-type") == "application/json"
