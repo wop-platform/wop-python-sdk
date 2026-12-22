@@ -54,10 +54,10 @@ else:
 
 已获 API 授权的商户可为单次请求选择以下一项。
 
-- 按环境调用时，`x-wop-api-env` 可选 `prod`、`gray`、`draft`。例如 `client.execute("POST", path, body, api_env="draft")`。
-- 按版本调用时，`x-wop-api-ver` 使用 API 业务版本号（1 至 2147483647），请勿填写版本记录 ID。例如 `client.execute("POST", path, body, api_ver=8)`。
+- 按环境调用时，`x-wop-api-env` 可选 `prod`、`gray`、`draft`。例如 `client.execute("POST", path, body, api_route="draft")`。
+- 按版本调用时，`x-wop-api-ver` 使用 API 业务版本号（1 至 2147483647），请勿填写版本记录 ID。例如 `client.execute("POST", path, body, api_route=8)`。
 
-SDK 在签名完成后追加所选请求头，两个头均不参与签名。同时设置会在发送前报错，均省略时沿用默认路由。网关地址和 API 路径保持不变。
+SDK 在签名完成后追加所选请求头，两个头均不参与签名。`api_route` 只接受一个环境名或业务版本号。省略路由时沿用默认路由。网关地址和 API 路径保持不变。
 
 ## ISV 子商户身份（ISV D-13）
 
