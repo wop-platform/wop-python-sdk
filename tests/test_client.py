@@ -172,12 +172,30 @@ class TestBuildRequestL0:
         assert d1.headers == d2.headers and d1.wire_body == d2.wire_body
         assert d1.headers["x-wop-request-id"] == "fixedreq" + "0" * 26
 
-    def test_extra_headers_override(self, rsa_client):
+    def test_extra_headers_app_header(self, rsa_client):
         draft = rsa_client.build_request(
-            "POST", PATH, b"x", extra_headers={"X-Custom": "v", "x-wop-nonce": "forced"}
+            "POST", PATH, b"x", extra_headers={"X-Custom": "v"}
         )
         assert draft.headers["x-custom"] == "v"
-        assert draft.headers["x-wop-nonce"] == "forced"
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "x-wop-nonce",
+            "X-Wop-Timestamp",
+            "X-WOP-SIGN",
+            "x-wop-appkey",
+            "x-wop-content-digest",
+            "x-wop-encrypt",
+            "x-wop-api-env",
+            "x-wop-api-ver",
+            " x-wop-custom ",
+        ],
+    )
+    def test_extra_headers_reserved_x_wop_rejected(self, rsa_client, name):
+        # spec §2.1 冻结头表：x-wop-* 值来源由 SDK 决定，extra_headers 不得覆盖/注入
+        with pytest.raises(ConfigurationError, match="x-wop-"):
+            rsa_client.build_request("POST", PATH, b"x", extra_headers={name: "forced"})
 
     def test_content_type_added_with_body(self, rsa_client):
         draft = rsa_client.build_request("POST", PATH, b"x")

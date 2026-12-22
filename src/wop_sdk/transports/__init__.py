@@ -123,7 +123,8 @@ def _candidate_key(root: str) -> str:
     if not host:
         return root
     scheme = parsed.scheme.lower()
-    if port is None or (scheme == "https" and port == 443):
+    default_port = {"http": 80, "https": 443}.get(scheme)
+    if port is None or port == default_port:
         return f"{scheme}://{host}{parsed.path}"
     return f"{scheme}://{host}:{port}{parsed.path}"
 

@@ -29,6 +29,15 @@ class TestCanonicalHeaders:
     def test_name_whitespace_collapsed_before_lower(self):
         assert canonical_headers({"  X-Wop  -  Appkey ": "v"}) == "x-wop%20-%20appkey:v"
 
+    def test_g2_whitespace_only_ascii_six(self):
+        # NBSP/U+3000 不属 G2 空白类：不得折叠/剥除，按 UTF-8 百分号编码
+        assert canonical_headers({"X-Test": "a\xa0b"}) == "x-test:a%C2%A0b"
+        assert canonical_headers({"X-Test": "\u3000a\u3000"}) == "x-test:%E3%80%80a%E3%80%80"
+        # 头名同路径（trimall(name).lower()）：NBSP 不被剥除，编码为 %C2%A0
+        assert canonical_headers({"\xa0X-Test": "v"}) == "%C2%A0x-test:v"
+        # 非 G2 控制字符不参与 strip/折叠
+        assert canonical_headers({"X-T": "\x00 a \x01"}) == "x-t:%00%20a%20%01"
+
 
 class TestBuildCanonical:
     def test_five_segments(self):  # spec:F2 对照 Java build_shouldProduceFiveSegments

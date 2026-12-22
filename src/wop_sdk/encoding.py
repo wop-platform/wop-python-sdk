@@ -83,6 +83,13 @@ def java_urlencode(text: Optional[str]) -> str:
     return "".join(out)
 
 
+# 附录 G2 TrimAll 空白集 = 空格、\t、\n、\x0B、\f、\r（ASCII 六字符）；
+# 不用 \s / str.strip()：二者对 str 还匹配 Unicode 空白（U+00A0、U+3000 等）
+_TRIMALL_CHARS = " \t\n\x0B\f\r"
+_TRIMALL_WS_RUN = re.compile("[" + re.escape(_TRIMALL_CHARS) + "]+")
+
 def trimall(text: Optional[str]) -> str:
     """去首尾空白，连续空白折叠为单个空格（F2，对照 CanonicalRequestBuilder.trimall）。"""
-    return "" if text is None else re.sub(r"\s+", " ", text.strip())
+    if text is None:
+        return ""
+    return _TRIMALL_WS_RUN.sub(" ", text.strip(_TRIMALL_CHARS))
