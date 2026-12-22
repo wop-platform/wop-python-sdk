@@ -6,6 +6,7 @@ from wop_sdk.client import WopClient
 from wop_sdk.config._models import HttpClientSettings, WopSdkConfig
 from wop_sdk.errors import ConfigurationError, WopGatewayResponseError
 from wop_sdk.transports import HttpResponse, TransportFailure, failover_candidates
+from helpers import MALFORMED_CREDENTIAL_URLS
 
 RSA_REQ = "WOP-RSA3072-SHA256"
 PRIMARY = "https://primary.example.com/gateway"
@@ -81,6 +82,13 @@ def test_candidates_dedup_equivalent_host_forms():
     assert failover_candidates("https://GW.example.com:443/gateway", ("https://gw.example.com/gateway",)) == [
         "https://GW.example.com:443/gateway"
     ]
+
+
+def test_candidates_dedup_http_explicit_default_port():
+    """http 显式默认端口 80 与省略等价（与 https:443 同口径）。"""
+    assert failover_candidates(
+        "http://GW.example.com:80/gateway", ("http://gw.example.com/gateway",)
+    ) == ["http://GW.example.com:80/gateway"]
 
 
 def test_candidates_keep_non_default_port_distinct():
@@ -476,6 +484,8 @@ def test_override_disables_failover(vec_keys):
         "https://override.example.com/gateway#f",
         "override.example.com",
         "https://override.example.com:abc/gateway",
+        "https://u:p@override.example.com/gateway",
+        "https://:@override.example.com/gateway",
     ],
 )
 def test_override_invalid_rejected(vec_keys, bad):
@@ -486,6 +496,38 @@ def test_override_invalid_rejected(vec_keys, bad):
     with pytest.raises(ConfigurationError):
         client.execute("POST", "/v1/order", b'{"a":1}', server_root=bad)
 
+    assert transport.urls == []
+
+
+@pytest.mark.parametrize("url,expect", [
+    ("https://user:pw@override.example.com/gateway", "serverRoot 不得含 user-info: override.example.com"),
+    ("https://:@override.example.com/gateway", "serverRoot 不得含 user-info: override.example.com"),
+    ("http://user:pw@override.example.com/gateway", "serverRoot 须为 HTTPS 绝对 URL: http://override.example.com/gateway"),
+])
+def test_override_reject_message_strips_credentials(vec_keys, url, expect):
+    """请求级覆盖拒绝消息不回显凭据：user-info 只报 host，其余剥离 user-info，零投递。"""
+    transport = ScriptedTransport(["ok"])
+    client = WopClient.from_config(_config(vec_keys, transport))
+
+    with pytest.raises(ConfigurationError) as exc:
+        client.execute("POST", "/v1/order", b'{"a":1}', server_root=url)
+
+    assert str(exc.value) == expect
+    assert "user:pw" not in str(exc.value)
+    assert transport.urls == []
+
+
+@pytest.mark.parametrize("url,category", MALFORMED_CREDENTIAL_URLS)
+def test_override_malformed_credentials_zero_delivery(vec_keys, url, category):
+    """解析不出 host 的带凭据畸形地址：只报类别，零投递。"""
+    transport = ScriptedTransport(["ok"])
+    client = WopClient.from_config(_config(vec_keys, transport))
+
+    with pytest.raises(ConfigurationError) as exc:
+        client.execute("POST", "/v1/order", b'{"a":1}', server_root=url)
+
+    assert str(exc.value) == f"serverRoot {category}"
+    assert "user:pw" not in str(exc.value)
     assert transport.urls == []
 
 

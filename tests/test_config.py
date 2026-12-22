@@ -14,7 +14,7 @@ from wop_sdk.config._parser import parse_config_json
 from wop_sdk.config._validator import join_url, validate_api_path, validate_gateway_url
 from wop_sdk.errors import ConfigurationError, WopGatewayResponseError
 from wop_sdk.transports import HttpResponse
-from helpers import RSA_REQ, _valid_config_dict, _write_config
+from helpers import RSA_REQ, MALFORMED_CREDENTIAL_URLS, _valid_config_dict, _write_config
 
 
 PATH = "/gateway/order/create"
@@ -90,11 +90,69 @@ class TestConfigParsing:
         with pytest.raises(ConfigurationError, match="不得含 query 或 fragment"):
             parse_config_json(json.dumps(raw))
 
+    def test_server_root_user_info_rejected(self, vec_keys):
+        raw = _valid_config_dict(vec_keys)
+        raw["serverRoot"] = "https://user:pw@gw.example.com/gateway"
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == "serverRoot 不得含 user-info: gw.example.com"
+        assert "user:pw" not in str(exc.value)
+
     def test_backup_indexed_validation(self, vec_keys):
         raw = _valid_config_dict(vec_keys)
         raw["backupServerRoots"] = ["http://bad.example.com/gateway"]
         with pytest.raises(ConfigurationError, match="backupServerRoots\\[0\\].*HTTPS"):
             parse_config_json(json.dumps(raw))
+
+    @pytest.mark.parametrize("bad,expect", [
+        (1, r"backupServerRoots\[1\] 类型非法"),
+        ("http://bad.example.com/gateway", r"backupServerRoots\[1\] 须为 HTTPS"),
+    ])
+    def test_backup_second_item_indexed_from_zero(self, vec_keys, bad, expect):
+        raw = _valid_config_dict(vec_keys)
+        raw["backupServerRoots"] = ["https://gw-backup.example.com/gateway", bad]
+        with pytest.raises(ConfigurationError, match=expect):
+            parse_config_json(json.dumps(raw))
+
+    @pytest.mark.parametrize("url", [
+        "https://user:pw@backup.example.com/gateway",
+        "https://:@backup.example.com/gateway",
+    ])
+    def test_backup_user_info_rejected(self, vec_keys, url):
+        raw = _valid_config_dict(vec_keys)
+        raw["backupServerRoots"] = [url]
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == "backupServerRoots[0] 不得含 user-info: backup.example.com"
+        assert "user:pw" not in str(exc.value)
+
+    @pytest.mark.parametrize("blank", ["", "   "])
+    def test_backup_blank_value_echoed(self, vec_keys, blank):
+        """空白值不含 @、无凭据可泄：照旧回显。"""
+        raw = _valid_config_dict(vec_keys)
+        raw["backupServerRoots"] = [blank]
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == f"backupServerRoots[0] 不是合法 URL: {blank}"
+
+    @pytest.mark.parametrize("url,category", MALFORMED_CREDENTIAL_URLS)
+    def test_server_root_malformed_credentials_not_echoed(self, vec_keys, url, category):
+        raw = _valid_config_dict(vec_keys)
+        raw["serverRoot"] = url
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == f"serverRoot {category}"
+        assert "user:pw" not in str(exc.value)
+
+    @pytest.mark.parametrize("index", [0, 1])
+    @pytest.mark.parametrize("url,category", MALFORMED_CREDENTIAL_URLS)
+    def test_backup_malformed_credentials_not_echoed(self, vec_keys, url, category, index):
+        raw = _valid_config_dict(vec_keys)
+        raw["backupServerRoots"] = ["https://gw-backup.example.com/gateway"] * index + [url]
+        with pytest.raises(ConfigurationError) as exc:
+            parse_config_json(json.dumps(raw))
+        assert str(exc.value) == f"backupServerRoots[{index}] {category}"
+        assert "user:pw" not in str(exc.value)
 
     def test_expired_seconds_non_positive(self, vec_keys):
         raw = _valid_config_dict(vec_keys)

@@ -174,7 +174,7 @@ cfg = (
 
 `execute` 支持 `server_root` 参数按笔覆盖目标网关（§6.1/K3）：提供（trim 后非空）时
 本笔候选集 = `[归一化覆盖地址]`，备用网关与重试全部关闭，失败异常原样上抛（不包装
-K22 消息）。覆盖值与加载期 `serverRoot` 同口径校验归一（HTTPS、拒 query/fragment、
+K22 消息）。覆盖值与加载期 `serverRoot` 同口径校验归一（HTTPS、拒 query/fragment/非空 user-info、
 host 小写、去显式 `:443`、去尾 `/`），非法值调用期即抛 `ConfigurationError`；trim 后
 为空 = 未覆盖。签名请求只构建一次，与不覆盖时逐字节等价（签名覆盖 path 不含 host）。
 
@@ -202,6 +202,27 @@ MGF1-SHA1 陷阱密文，全部必须拒绝。CI（3.9–3.14 × linux/macOS 矩
 副本，sha256 哨兵钉死）：build 方向按冻结输入复现 draft（RSA byte-exact；SM2 按
 opaque 剥离签名/包装段），verify 方向 24 条冻结样本逐条对账明文与错误分类
 （canonical class 映射表见 `tests/test_interop.py`）。
+
+## 破坏性变更
+
+网关地址（`serverRoot`、`backupServerRoots[i]`、请求级 `server_root`）校验与 `ConfigurationError`
+文案变化：
+
+- 含非空 userinfo 的地址（如 `https://u:p@gw.example.com`、`https://:@gw.example.com`）
+  由接受变拒绝，报 `<字段> 不得含 user-info: <host>`（只报主机名，不带端口/路径）；
+  空 userinfo（`https://@gw.example.com`）仍接受。
+- 其余拒绝消息回显地址前剥离 userinfo（`https://u:p@gw.example.com?x=1` →
+  `... https://gw.example.com?x=1`）。
+- 解析不出 host 且原串含 `@`（如 `http:/user:pw@host`、`https:/user:pw@host`）只报类别、不回显地址；
+  解析不出 host 且原串不含 `@` 的照旧回显原地址（如 `gw.example.com/gateway`、`https:///gateway`）。
+- 空主机地址（如 `https://@`、`https://:`、`https://:443`）由接受变拒绝，报
+  `<字段> 不是合法 URL`（不含 `@` 回显原串，含 `@` 不回显）；准确清单取 QA R4 探针
+  `probes-S.tsv`/`probes-extra.tsv` 空主机类输入（按 `710020e` → `cca2df2` 判定由接受变拒绝）。
+- authority 含反斜杠的地址（如 `https://host\evil.example.com/gateway`、
+  `https://host\gateway\..\..\evil`）由接受变拒绝，报 `<字段> 不是合法 URL`；
+  原串含 `@` 不回显，不含 `@` 回显原串。
+- 备用网关报错里的序号改为数组下标、从 0 起（首项报 `backupServerRoots[0]`），
+  与同一数组类型错误的下标一致。
 
 ## 错误处理与模糊化
 

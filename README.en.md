@@ -90,7 +90,7 @@ provided (non-blank after trim), the candidate set for that request is exactly
 `[normalized override]` — backup gateways and retries are all disabled, and a failure
 propagates as-is (never wrapped in the "all gateways exhausted" message). The override
 is validated and normalized with the same rules as load-time `serverRoot` (HTTPS,
-query/fragment rejected, host lowercased, explicit `:443` and trailing `/` dropped);
+query/fragment/non-empty user-info rejected, host lowercased, explicit `:443` and trailing `/` dropped);
 invalid values raise `ConfigurationError` at call time. A blank value means "no
 override". The signed request is built once and is byte-identical to the non-override
 case (the signature covers the path, not the host).
