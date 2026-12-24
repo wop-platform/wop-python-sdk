@@ -741,32 +741,13 @@ class CodeupAdapter:
 
     def issue_list(self, state="open", label=None, limit=100,
                    comments=False, repo=None):
-        # 【live】workitems:search：category 必填（workitemTypeId 过滤被拒
-        # "工作项类型不能为空"）;分页 perPage/page;摘要有 description——
-        # description 载体标签零 N+1。state 过滤客户端做（search 无
-        # logicalStatus 参数）;label 过滤"含有"语义对齐 GitHub
-        space = self._space_id("issue list")
-        category = os.environ.get("CODEUP_WORKITEM_CATEGORY", "Task")
-        _, org = self._cfg()
-        out, page = [], 1
-        while len(out) < limit:
-            payload = self._req(
-                "POST", f"/oapi/v1/projex/organizations/{org}/workitems:search",
-                body={"category": category, "spaceId": space,
-                      "perPage": 100, "page": page,
-                      "orderBy": "gmtCreate", "sort": "desc"})
-            batch = payload.get("result") if isinstance(payload, dict) else payload
-            if not batch:
-                break
-            out += [self._wi_normalize(wi, comments=comments) for wi in batch]
-            if len(batch) < 100:
-                break
-            page += 1
-        if state != "all":
-            out = [i for i in out if i["state"] == state]
-        if label:
-            out = [i for i in out if label in i["labels"]]
-        return out[:limit]
+        # 工作项 triage 停用（事项117 拍板「只接 MR 面」）：Projex 工作项
+        # 与仓库无 API 关联，workitems:search 无仓库维度过滤，逐条裁决会
+        # 越界整个 Projex 项目写 factory:* 标签 → fail-closed（code=2）。
+        raise HostingError(
+            "codeup 工作项 triage 已停用（只接 MR 面）：Projex 工作项与仓库"
+            "无 API 关联，workitems:search 无仓库维度过滤，无法按仓库隔离",
+            code=2)
 
     def issue_set_labels(self, n, add=(), remove=(), repo=None):
         wi = self._wi_get(n)
