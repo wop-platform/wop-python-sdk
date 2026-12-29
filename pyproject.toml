@@ -40,7 +40,10 @@ requests = ["requests>=2.28"]
 # pip install --group dev && python -m build
 # griffe：公共 API 快照门禁工具，版本锁定保证快照字节确定性
 # （scripts/check-api-snapshot.py 与 ci.yml api-snapshot job）
- dev = ["build", "pytest-bdd>=8.0,<9.0", "griffe==1.14.0"]
+# hypothesis：属性/模型测试（tests/test_property_pilot.py）
+ dev = ["build", "pytest-bdd>=8.0,<9.0", "griffe==1.14.0", "hypothesis>=6"]
+# 变异测试试点（事项 185）：mutmut 需 Python >=3.10，独立依赖组不阻断 3.9 dev 安装
+mutation = ["mutmut>=3,<4"]
 
 [project.urls]
 Homepage = "https://github.com/wop-platform/wop-python-sdk"
@@ -57,6 +60,19 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[tool.mutmut]
+# 事项 185 试点范围：SDK 核心纯逻辑 + 配置缓存；基线与修后同范围同命令：
+# uv pip install --python .venv/bin/python -e . pytest 'pytest-bdd>=8,<9' hypothesis 'mutmut>=3,<4'
+# .venv/bin/mutmut run --max-children 4
+source_paths = ["src/wop_sdk"]
+only_mutate = [
+    "src/wop_sdk/body_json.py",
+    "src/wop_sdk/encoding.py",
+    "src/wop_sdk/signature.py",
+    "src/wop_sdk/config/_loader.py",
+]
+also_copy = [".github"]
 
 [tool.coverage.run]
 source = ["wop_sdk"]
